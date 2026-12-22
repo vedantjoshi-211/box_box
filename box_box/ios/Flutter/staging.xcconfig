@@ -1,0 +1,4 @@
+// Staging Configuration
+PRODUCT_BUNDLE_IDENTIFIER = com.vedant.boxbox.staging
+PRODUCT_NAME = BOX BOX Staging
+FLUTTER_TARGET = lib/main_staging.dart

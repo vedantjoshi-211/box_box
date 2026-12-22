@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/app_utils.dart';
 
@@ -106,12 +107,28 @@ class PodiumWidget extends StatelessWidget {
             bottom: 35, // Right above the name bar
             left: 0, // No horizontal bleed to keep images clean
             right: 0,
-            child: Image.network(
-              imageUrl,
+            child: CachedNetworkImage(
+              imageUrl: imageUrl,
               height: height * 0.75, // Scale to fit nicely
               fit: BoxFit.contain,
               alignment: Alignment.bottomCenter,
-              errorBuilder: (context, error, stackTrace) => const SizedBox(),
+              placeholder: (context, url) => Container(
+                height: height * 0.75,
+                alignment: Alignment.bottomCenter,
+                child: const CircularProgressIndicator(
+                  color: AppColors.f1Red,
+                  strokeWidth: 2,
+                ),
+              ),
+              errorWidget: (context, url, error) => Container(
+                height: height * 0.75,
+                alignment: Alignment.bottomCenter,
+                child: Icon(
+                  Icons.person,
+                  size: height * 0.3,
+                  color: driver.teamColor.withValues(alpha: 0.5),
+                ),
+              ),
             ),
           ),
 
@@ -124,7 +141,7 @@ class PodiumWidget extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               decoration: BoxDecoration(
                 color: Colors.black.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(4),
+                borderRadius: BorderRadius.zero,
                 border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
               ),
               child: Column(

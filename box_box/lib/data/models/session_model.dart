@@ -63,4 +63,18 @@ class SessionModel {
       year: json['year'] as int? ?? getAppNow().year,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'session_key': sessionKey,
+    'meeting_key': meetingKey,
+    'session_name': sessionName,
+    'session_type': sessionType,
+    'date_start': dateStart?.toIso8601String(),
+    'date_end': dateEnd?.toIso8601String(),
+    'location': location,
+    'country_name': countryName,
+    'country_code': countryCode,
+    'circuit_short_name': circuitShortName,
+    'year': year,
+  };
 }

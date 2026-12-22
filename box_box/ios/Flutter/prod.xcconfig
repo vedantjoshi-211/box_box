@@ -1,0 +1,4 @@
+// Production Configuration
+PRODUCT_BUNDLE_IDENTIFIER = com.vedant.boxbox
+PRODUCT_NAME = BOX BOX
+FLUTTER_TARGET = lib/main.dart

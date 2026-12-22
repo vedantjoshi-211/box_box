@@ -9,7 +9,7 @@ final dioProvider = Provider<Dio>((ref) {
 });
 
 class DioClient {
-  static const String _defaultUrl = 'https://custom-backend-3ml9.onrender.com/v1/';
+  static const String _defaultUrl = 'https://api.openf1.org/v1/';
   static const String baseUrl = String.fromEnvironment('OPENF1_BASE_URL', defaultValue: _defaultUrl);
   static Dio? _instance;
 
@@ -76,7 +76,8 @@ class _RetryInterceptor extends Interceptor {
       return true;
     }
     final statusCode = err.response?.statusCode;
-    return statusCode == 500 ||
+    return statusCode == 429 ||
+        statusCode == 500 ||
         statusCode == 502 ||
         statusCode == 503 ||
         statusCode == 504;

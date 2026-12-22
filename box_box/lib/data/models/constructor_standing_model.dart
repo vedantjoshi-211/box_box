@@ -27,4 +27,13 @@ class ConstructorStandingModel {
       nationality: constructor['nationality'] as String? ?? '',
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'position': position,
+    'points': points,
+    'wins': wins,
+    'constructorId': constructorId,
+    'name': name,
+    'nationality': nationality,
+  };
 }

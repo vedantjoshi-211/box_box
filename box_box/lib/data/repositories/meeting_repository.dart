@@ -12,7 +12,7 @@ class MeetingRepository {
   MeetingRepository(this._service);
 
   Future<List<MeetingModel>> getMeetings({int? year}) async {
-    year ??= getAppNow().year;
+    year ??= getActiveSeasonYear();
     var raw = await _service.getMeetings(queryParameters: {'year': year});
     
     int fallbackYear = year;

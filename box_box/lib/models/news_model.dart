@@ -33,4 +33,15 @@ class NewsModel {
           : DateTime.now(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'summary': summary,
+    'body': body,
+    'imageUrl': imageUrl,
+    'category': category,
+    'author': author,
+    'createdAt': createdAt.toIso8601String(),
+  };
 }

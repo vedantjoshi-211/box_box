@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import '../../core/theme/app_theme.dart';
+import '../../core/caching/image_cache_manager.dart';
 import '../../models/news_model.dart';
 import '../../providers/news_provider.dart';
 import '../../widgets/banner_ad_widget.dart';
@@ -177,7 +178,7 @@ class _NewsListScreenState extends ConsumerState<NewsListScreen> {
               color: isSelected ? Colors.white : AppColors.textSecondary,
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
             ),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
             side: BorderSide(
               color: isSelected ? AppColors.f1Red : AppColors.divider,
             ),
@@ -195,7 +196,7 @@ class _NewsListScreenState extends ConsumerState<NewsListScreen> {
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.backgroundCard,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.zero,
           border: Border.all(color: AppColors.divider),
           boxShadow: [
             BoxShadow(
@@ -212,14 +213,15 @@ class _NewsListScreenState extends ConsumerState<NewsListScreen> {
             if (news.imageUrl != null && news.imageUrl!.isNotEmpty)
               CachedNetworkImage(
                 imageUrl: news.imageUrl!,
+                cacheManager: BoxBoxImageCache.mediaCache,
                 width: 110,
                 height: 110,
                 fit: BoxFit.cover,
                 placeholder: (context, url) => Container(color: AppColors.backgroundElevated, width: 110, height: 110),
-                errorWidget: (context, url, error) => Container(color: AppColors.backgroundElevated, width: 110, height: 110, child: const Icon(Icons.newspaper, color: AppColors.textTertiary)),
+                errorWidget: (context, url, error) => Image.asset('assets/images/hero_f1.png', width: 110, height: 110, fit: BoxFit.cover),
               )
             else
-              Container(width: 110, height: 110, color: AppColors.backgroundElevated, child: const Icon(Icons.newspaper, color: AppColors.textTertiary)),
+              Image.asset('assets/images/hero_f1.png', width: 110, height: 110, fit: BoxFit.cover),
 
             Expanded(
               child: Padding(
@@ -233,7 +235,7 @@ class _NewsListScreenState extends ConsumerState<NewsListScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
                             color: AppColors.f1Red.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.zero,
                           ),
                           child: Text(
                             news.category.toUpperCase(),

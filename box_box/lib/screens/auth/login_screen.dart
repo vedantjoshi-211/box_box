@@ -97,7 +97,7 @@ class _LoginScreenState extends State<LoginScreen>
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.backgroundCard,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.zero,
           side: BorderSide(color: AppColors.border),
         ),
         title: Text(
@@ -124,11 +124,11 @@ class _LoginScreenState extends State<LoginScreen>
                 filled: true,
                 fillColor: AppColors.backgroundPrimary,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.zero,
                   borderSide: const BorderSide(color: AppColors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.zero,
                   borderSide: const BorderSide(color: AppColors.f1Red, width: 1.5),
                 ),
               ),
@@ -147,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen>
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.f1Red,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
@@ -178,7 +178,7 @@ class _LoginScreenState extends State<LoginScreen>
         ),
         backgroundColor: error != null ? AppColors.f1Red : const Color(0xFF1B5E20),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       ),
     );
   }
@@ -291,21 +291,6 @@ class _LoginScreenState extends State<LoginScreen>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Logo row
-        Row(
-          children: [
-            Image.asset('assets/images/logo.png', width: 32, height: 32),
-            const SizedBox(width: 8),
-            Text(
-              'BOX BOX',
-              style: AppTypography.labelSmall.copyWith(
-                color: AppColors.textSecondary,
-                letterSpacing: 2.5,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
         RichText(
           text: TextSpan(
             children: [
@@ -351,7 +336,7 @@ class _LoginScreenState extends State<LoginScreen>
         decoration: BoxDecoration(
           color: AppColors.backgroundCard,
           border: Border.all(color: AppColors.border, width: 1),
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.zero,
         ),
         child: _isGoogleLoading
             ? const Center(
@@ -511,23 +496,23 @@ class _LoginScreenState extends State<LoginScreen>
       fillColor: AppColors.backgroundCard,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.zero,
         borderSide: const BorderSide(color: AppColors.border, width: 1),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.zero,
         borderSide: const BorderSide(color: AppColors.border, width: 1),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.zero,
         borderSide: const BorderSide(color: AppColors.f1Red, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.zero,
         borderSide: const BorderSide(color: AppColors.f1Red, width: 1),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.zero,
         borderSide: const BorderSide(color: AppColors.f1Red, width: 1.5),
       ),
       errorStyle: AppTypography.labelSmall.copyWith(color: AppColors.f1Red),
@@ -563,7 +548,7 @@ class _LoginScreenState extends State<LoginScreen>
           color: _isLoading
               ? AppColors.f1Red.withValues(alpha: 0.7)
               : const Color(0xFFFF8000), // McLaren orange matching the design
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: BorderRadius.zero,
         ),
         child: _isLoading
             ? const Center(

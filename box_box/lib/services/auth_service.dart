@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'notification_service.dart';
+import '../main.dart'; // For analytics instance
 
 class AuthService {
   static final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -28,10 +30,11 @@ class AuthService {
   }) async {
     try {
       // Attempt sign-in first
-      await _auth.signInWithEmailAndPassword(
+      final credential = await _auth.signInWithEmailAndPassword(
         email: email.trim(),
         password: password, // Do NOT trim passwords — users may have intentional spaces
       );
+      await _setUserAnalytics(credential.user!);
       NotificationService.instance.registerToken();
       return null; // success
     } on FirebaseAuthException catch (e) {
@@ -55,10 +58,11 @@ class AuthService {
     required String password,
   }) async {
     try {
-      await _auth.createUserWithEmailAndPassword(
+      final credential = await _auth.createUserWithEmailAndPassword(
         email: email.trim(),
         password: password, // Do NOT trim passwords
       );
+      await _setUserAnalytics(credential.user!);
       NotificationService.instance.registerToken();
       return null; // success
     } on FirebaseAuthException catch (e) {
@@ -69,6 +73,19 @@ class AuthService {
       } else {
         return e.message ?? 'Registration failed. Please try again.';
       }
+    }
+  }
+
+  static Future<void> _setUserAnalytics(User user) async {
+    try {
+      await FirebaseCrashlytics.instance.setUserIdentifier(user.uid);
+      await analytics.setUserId(id: user.uid);
+      if (user.email != null) {
+        await analytics.setUserProperty(name: 'email', value: user.email!);
+      }
+      await analytics.logLogin(loginMethod: 'email');
+    } catch (e) {
+      print('⚠️ Failed to set user analytics: $e');
     }
   }
 
@@ -118,7 +135,8 @@ class AuthService {
         idToken: googleAuth.idToken,
       );
 
-      await _auth.signInWithCredential(credential);
+      final userCredential = await _auth.signInWithCredential(credential);
+      await _setUserAnalytics(userCredential.user!);
       NotificationService.instance.registerToken();
       return null; // success
     } on GoogleSignInException catch (e) {
@@ -144,6 +162,9 @@ class AuthService {
         // Deregister FCM token from backend so old account stops receiving notifications
         await NotificationService.instance.deregisterToken(email: email);
       }
+      // Clear user analytics
+      await FirebaseCrashlytics.instance.setUserIdentifier('');
+      await analytics.setUserId(id: '');
     } catch (e) {
       // Non-critical — proceed with sign-out regardless
     }

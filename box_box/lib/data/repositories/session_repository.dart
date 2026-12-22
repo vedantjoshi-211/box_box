@@ -12,7 +12,7 @@ class SessionRepository {
   SessionRepository(this._service);
 
   Future<List<SessionModel>> getSessionsByYear({int? year}) async {
-    year ??= getAppNow().year;
+    year ??= getActiveSeasonYear();
     var raw = await _service.getSessions(queryParameters: {'year': year});
     
     int fallbackYear = year;
@@ -44,7 +44,13 @@ class SessionRepository {
   ///  2. The next UPCOMING session in the current year
   ///  3. The most recently COMPLETED session in the current year
   Future<SessionModel?> getRelevantSession() async {
-    final allSessions = await getSessionsByYear();
+    final rawSessions = await getSessionsByYear();
+    // Filter out Pre-Season Testing ("Day 1", "Day 2", ...) so Results shows real GP weekends
+    final allSessions = rawSessions.where((s) {
+      final name = s.sessionName.toLowerCase().trim();
+      final type = s.sessionType.toLowerCase().trim();
+      return !name.startsWith('day ') && !type.contains('test');
+    }).toList();
     if (allSessions.isEmpty) return null;
     final now = getAppNow();
 

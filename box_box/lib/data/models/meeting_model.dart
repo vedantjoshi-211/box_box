@@ -41,4 +41,17 @@ class MeetingModel {
       year: json['year'] as int? ?? getAppNow().year,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'meeting_key': meetingKey,
+    'meeting_name': meetingName,
+    'meeting_official_name': meetingOfficialName,
+    'location': location,
+    'country_name': countryName,
+    'country_code': countryCode,
+    'circuit_short_name': circuitShortName,
+    'date_start': dateStart?.toIso8601String(),
+    'date_end': dateEnd?.toIso8601String(),
+    'year': year,
+  };
 }

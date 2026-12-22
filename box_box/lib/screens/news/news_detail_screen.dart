@@ -54,7 +54,7 @@ class NewsDetailScreen extends StatelessWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(color: AppColors.f1Red.withOpacity(0.2), borderRadius: BorderRadius.circular(4)),
+                        decoration: BoxDecoration(color: AppColors.f1Red.withOpacity(0.2), borderRadius: BorderRadius.zero),
                         child: Text(news.category.toUpperCase(), style: AppTypography.labelSmall.copyWith(color: AppColors.f1Red)),
                       ),
                       const Spacer(),

@@ -218,7 +218,7 @@ class _ReactionTestScreenState extends State<ReactionTestScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       decoration: BoxDecoration(
         color: const Color(0xFF141414),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: AppColors.borderHighlight, width: 1.5),
         boxShadow: [
           BoxShadow(
@@ -246,7 +246,7 @@ class _ReactionTestScreenState extends State<ReactionTestScreen> {
                 height: 80,
                 decoration: BoxDecoration(
                   color: Colors.black,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.zero,
                   border: Border.all(color: Colors.grey[900]!, width: 2),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 8),

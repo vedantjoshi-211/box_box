@@ -149,7 +149,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.backgroundCard,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: AppColors.divider),
       ),
       child: Column(
@@ -162,7 +162,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                 height: 24,
                 decoration: BoxDecoration(
                   color: AppColors.f1Red,
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.zero,
                 ),
               ),
               const SizedBox(width: 8),
@@ -203,7 +203,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.backgroundCard,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: AppColors.divider),
       ),
       child: Column(
@@ -226,7 +226,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
               content,
               style: AppTypography.bodyMedium.copyWith(height: 1.5),
             ),
-          ?child,
+          ...child != null ? [child] : [],
         ],
       ),
     );
@@ -266,7 +266,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.f1Red.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: AppColors.f1Red.withValues(alpha: 0.3), width: 1),
       ),
       child: Row(

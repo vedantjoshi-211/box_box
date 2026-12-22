@@ -1,9 +1,10 @@
 // =============================================================================
-// BOX BOX — App Theme
+// BOX BOX — Stitch Design System Theme
 // =============================================================================
-// This file is the SINGLE SOURCE OF TRUTH for all UI design decisions.
-// Every color, font, spacing, and style must be referenced from here.
-// DO NOT hardcode colors or styles anywhere else in the app.
+// Sharp 0px motorsport telemetry aesthetic:
+//   Surface: #0B0B0D | Card: #171719 | High: #222226
+//   Primary: #E10600 | Secondary: #FFD600 | Outline: #313032
+//   Display: Bebas Neue | Body: Montserrat | Telemetry: Space Mono
 // =============================================================================
 
 import 'package:flutter/material.dart';
@@ -17,43 +18,43 @@ import 'package:google_fonts/google_fonts.dart';
 class AppColors {
   AppColors._();
 
-  // --- Backgrounds ---
-  static const Color backgroundPrimary = Color(0xFF070707); // Grid Pit deep black
-  static const Color backgroundSecondary = Color(0xFF0A0A0A); // Slightly lighter
-  static const Color backgroundCard = Color(0xFF0F0F0F); // Card Surface
-  static const Color backgroundElevated = Color(0xFF141414); // Elevated surface
+  // --- Stitch Surface Hierarchy ---
+  static const Color backgroundPrimary = Color(0xFF0B0B0D); // deep-black
+  static const Color backgroundSecondary = Color(0xFF0F0F12);
+  static const Color backgroundCard = Color(0xFF171719); // surface-container
+  static const Color backgroundElevated = Color(0xFF222226); // surface-container-high
 
   // --- Brand / Accent ---
-  static const Color f1Red = Color(0xFFF51D31); // Grid Pit Neon Red
-  static const Color f1RedDark = Color(0xFFC01525); // Darker red for shadows
-  static const Color f1RedLight = Color(0xFFFF3347); // Lighter red for glow
-  static const Color racingGold = Color(0xFFFFC906); // Gold accent (podium)
-  static const Color racingSilver = Color(0xFFC0C0C0); // Silver accent (P2)
-  static const Color racingBronze = Color(0xFFCD7F32); // Bronze accent (P3)
-  static const Color tealAccent = Color(0xFF00D2BE); // Teal - safety car / green flag
+  static const Color f1Red = Color(0xFFE10600); // racing-red (primary)
+  static const Color f1RedDark = Color(0xFFB50500);
+  static const Color f1RedLight = Color(0xFFFF3119);
+  static const Color racingGold = Color(0xFFFFD600); // warm-yellow (secondary)
+  static const Color racingSilver = Color(0xFFC0C0C0);
+  static const Color racingBronze = Color(0xFFCD7F32);
+  static const Color tealAccent = Color(0xFF00D26A); // success green
 
   // --- Text ---
-  static const Color textPrimary = Color(0xFFFFFFFF); // Pure White
-  static const Color textSecondary = Color(0xFF8F8F8F); // Grid Pit Muted Grey
-  static const Color textTertiary = Color(0xFF606060); // Darker text
-  static const Color textOnRed = Color(0xFFFFFFFF); // Text on red bg
+  static const Color textPrimary = Color(0xFFF4F2ED); // off-white
+  static const Color textSecondary = Color(0xFF999999); // muted-grey
+  static const Color textTertiary = Color(0xFF6B6B70);
+  static const Color textOnRed = Color(0xFFFFFFFF);
 
-  // --- Dividers & Borders ---
-  static const Color divider = Color(0xFF1F1F1F); // Grid Pit Border
-  static const Color border = Color(0xFF1F1F1F);
-  static const Color borderHighlight = Color(0xFF2A2A2A);
+  // --- Dividers & Hard Structural Borders ---
+  static const Color divider = Color(0xFF262528); // outline-variant
+  static const Color border = Color(0xFF313032); // outline
+  static const Color borderHighlight = Color(0xFF454448);
 
   // --- Status ---
-  static const Color live = Color(0xFFFF3333); // LIVE red
-  static const Color upcoming = Color(0xFF00D2BE); // Upcoming teal
-  static const Color completed = Color(0xFF606060); // Completed grey
-  static const Color safetyCarYellow = Color(0xFFFFC906);
-  static const Color greenFlag = Color(0xFF00C853);
-  static const Color redFlag = Color(0xFFE8002D);
+  static const Color live = Color(0xFFE10600);
+  static const Color upcoming = Color(0xFFFFD600);
+  static const Color completed = Color(0xFF6B6B70);
+  static const Color safetyCarYellow = Color(0xFFFFD600);
+  static const Color greenFlag = Color(0xFF00D26A);
+  static const Color redFlag = Color(0xFFFF4D4D);
 
-  // --- Team Colors (used in standings) ---
+  // --- Team Colors ---
   static const Color redBull = Color(0xFF3671C6);
-  static const Color ferrari = Color(0xFFE8002D);
+  static const Color ferrari = Color(0xFFE10600);
   static const Color mercedes = Color(0xFF27F4D2);
   static const Color mclaren = Color(0xFFFF8000);
   static const Color astonMartin = Color(0xFF358C75);
@@ -63,170 +64,201 @@ class AppColors {
   static const Color kickSauber = Color(0xFF52E252);
   static const Color racingBulls = Color(0xFF6692FF);
 
-  // --- Gradient Definitions ---
+  // --- Gradients ---
   static const LinearGradient splashGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF0A0A0A), Color(0xFF1A0000), Color(0xFF0A0A0A)],
+    colors: [Color(0xFF0A0A0C), Color(0xFF141416), Color(0xFF0B0B0D)],
     stops: [0.0, 0.5, 1.0],
   );
 
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF1A0000), Color(0xFF070707)],
+    colors: [Color(0xFF171719), Color(0xFF0B0B0D)],
   );
 
   static const LinearGradient cardGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF141414), Color(0xFF0F0F0F)],
+    colors: [Color(0xFF1E1E22), Color(0xFF171719)],
   );
 
   static const LinearGradient redAccentGradient = LinearGradient(
     begin: Alignment.centerLeft,
     end: Alignment.centerRight,
-    colors: [Color(0xFFE8002D), Color(0xFFB5001F)],
+    colors: [Color(0xFFE10600), Color(0xFFB50500)],
   );
 
   static const LinearGradient goldGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFFC906), Color(0xFFFF9800)],
+    colors: [Color(0xFFFFD600), Color(0xFFFFA800)],
   );
 }
 
 // =============================================================================
-// TYPOGRAPHY
+// TYPOGRAPHY (Bebas Neue + Montserrat + Space Mono)
 // =============================================================================
 
 class AppTypography {
   AppTypography._();
 
-  // Titillium Web — F1's official font family
-  static TextStyle get displayLarge => GoogleFonts.titilliumWeb(
-    fontSize: 40,
-    fontWeight: FontWeight.w900,
+  // Display / Headlines — Bebas Neue
+  static TextStyle get displayLarge => GoogleFonts.bebasNeue(
+    fontSize: 44,
+    fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
-    letterSpacing: -1.0,
+    letterSpacing: 1.0,
+    height: 0.98,
   );
 
-  static TextStyle get displayMedium => GoogleFonts.titilliumWeb(
+  static TextStyle get displayMedium => GoogleFonts.bebasNeue(
     fontSize: 32,
-    fontWeight: FontWeight.w800,
+    fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
-    letterSpacing: -0.5,
+    letterSpacing: 0.8,
+    height: 1.0,
   );
 
-  static TextStyle get headlineLarge => GoogleFonts.titilliumWeb(
-    fontSize: 26,
-    fontWeight: FontWeight.w700,
+  static TextStyle get headlineLarge => GoogleFonts.bebasNeue(
+    fontSize: 28,
+    fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
+    letterSpacing: 0.7,
+    height: 1.02,
   );
 
-  static TextStyle get headlineMedium => GoogleFonts.titilliumWeb(
-    fontSize: 22,
-    fontWeight: FontWeight.w700,
+  static TextStyle get headlineMedium => GoogleFonts.bebasNeue(
+    fontSize: 24,
+    fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
+    letterSpacing: 0.6,
+    height: 1.05,
   );
 
-  static TextStyle get headlineSmall => GoogleFonts.titilliumWeb(
-    fontSize: 18,
-    fontWeight: FontWeight.w700,
+  static TextStyle get headlineSmall => GoogleFonts.bebasNeue(
+    fontSize: 20,
+    fontWeight: FontWeight.w400,
     color: AppColors.textPrimary,
+    letterSpacing: 0.5,
+    height: 1.08,
   );
 
-  static TextStyle get titleLarge => GoogleFonts.titilliumWeb(
+  // Titles / Body / Labels — Montserrat
+  static TextStyle get titleLarge => GoogleFonts.montserrat(
     fontSize: 16,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
+    letterSpacing: 0.2,
   );
 
-  static TextStyle get titleMedium => GoogleFonts.titilliumWeb(
+  static TextStyle get titleMedium => GoogleFonts.montserrat(
     fontSize: 14,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
     letterSpacing: 0.1,
   );
 
-  static TextStyle get titleSmall => GoogleFonts.titilliumWeb(
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
+  static TextStyle get titleSmall => GoogleFonts.montserrat(
+    fontSize: 12,
+    fontWeight: FontWeight.w700,
     color: AppColors.textSecondary,
+    letterSpacing: 0.2,
   );
 
-  static TextStyle get bodyLarge => GoogleFonts.titilliumWeb(
-    fontSize: 16,
-    fontWeight: FontWeight.w400,
+  static TextStyle get bodyLarge => GoogleFonts.montserrat(
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
     color: AppColors.textPrimary,
   );
 
-  static TextStyle get bodyMedium => GoogleFonts.titilliumWeb(
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
+  static TextStyle get bodyMedium => GoogleFonts.montserrat(
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
     color: AppColors.textSecondary,
   );
 
-  static TextStyle get bodySmall => GoogleFonts.titilliumWeb(
+  static TextStyle get bodySmall => GoogleFonts.montserrat(
     fontSize: 12,
-    fontWeight: FontWeight.w400,
+    fontWeight: FontWeight.w500,
     color: AppColors.textTertiary,
   );
 
-  static TextStyle get labelLarge => GoogleFonts.titilliumWeb(
-    fontSize: 13,
+  static TextStyle get labelLarge => GoogleFonts.montserrat(
+    fontSize: 12,
     fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
-    letterSpacing: 1.2,
+    letterSpacing: 1.1,
   );
 
-  static TextStyle get labelMedium => GoogleFonts.titilliumWeb(
+  static TextStyle get labelMedium => GoogleFonts.montserrat(
     fontSize: 11,
     fontWeight: FontWeight.w700,
     color: AppColors.textSecondary,
     letterSpacing: 1.0,
   );
 
-  static TextStyle get labelSmall => GoogleFonts.titilliumWeb(
+  static TextStyle get labelSmall => GoogleFonts.montserrat(
     fontSize: 10,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     color: AppColors.textTertiary,
-    letterSpacing: 0.8,
+    letterSpacing: 0.9,
+  );
+
+  // Telemetry / Numeric — Space Mono
+  static TextStyle get monoLarge => GoogleFonts.spaceMono(
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+    letterSpacing: -0.5,
+  );
+
+  static TextStyle get monoMedium => GoogleFonts.spaceMono(
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textPrimary,
+  );
+
+  static TextStyle get monoSmall => GoogleFonts.spaceMono(
+    fontSize: 11,
+    fontWeight: FontWeight.w700,
+    color: AppColors.textSecondary,
+    letterSpacing: 0.3,
   );
 
   // Special styles
-  static TextStyle get liveLabel => GoogleFonts.titilliumWeb(
-    fontSize: 11,
-    fontWeight: FontWeight.w900,
+  static TextStyle get liveLabel => GoogleFonts.spaceMono(
+    fontSize: 10,
+    fontWeight: FontWeight.w700,
     color: AppColors.textOnRed,
-    letterSpacing: 1.5,
+    letterSpacing: 1.2,
   );
 
-  static TextStyle get countdownNumber => GoogleFonts.titilliumWeb(
-    fontSize: 20,
-    fontWeight: FontWeight.w900,
+  static TextStyle get countdownNumber => GoogleFonts.spaceMono(
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
     color: AppColors.textPrimary,
-    letterSpacing: 2.0,
+    letterSpacing: 0.5,
   );
 
-  static TextStyle get tagline => GoogleFonts.titilliumWeb(
-    fontSize: 16,
-    fontWeight: FontWeight.w300,
+  static TextStyle get tagline => GoogleFonts.montserrat(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
     color: AppColors.textSecondary,
-    letterSpacing: 4.0,
+    letterSpacing: 2.0,
     fontStyle: FontStyle.italic,
   );
 
-  static TextStyle get position => GoogleFonts.titilliumWeb(
-    fontSize: 28,
-    fontWeight: FontWeight.w900,
-    color: AppColors.textPrimary,
-    letterSpacing: -1.0,
+  static TextStyle get position => GoogleFonts.spaceMono(
+    fontSize: 16,
+    fontWeight: FontWeight.w700,
+    color: AppColors.racingGold,
   );
 }
 
 // =============================================================================
-// SPACING & DIMENSIONS
+// SPACING & DIMENSIONS (Strict 0px Stitch corners)
 // =============================================================================
 
 class AppSpacing {
@@ -240,16 +272,16 @@ class AppSpacing {
   static const double xxl = 24.0;
   static const double xxxl = 32.0;
 
-  // Border radius
-  static const double radiusSm = 8.0;
-  static const double radiusMd = 12.0;
-  static const double radiusLg = 16.0;
-  static const double radiusXl = 20.0;
-  static const double radiusCircular = 100.0;
+  // Sharp brutalist motorsport geometry
+  static const double radiusSm = 0.0;
+  static const double radiusMd = 0.0;
+  static const double radiusLg = 0.0;
+  static const double radiusXl = 0.0;
+  static const double radiusCircular = 0.0;
 }
 
 // =============================================================================
-// SHADOWS & GLOWS
+// SHADOWS
 // =============================================================================
 
 class AppShadows {
@@ -257,25 +289,19 @@ class AppShadows {
 
   static List<BoxShadow> get redGlow => [
     BoxShadow(
-      color: AppColors.f1Red.withOpacity(0.4),
-      blurRadius: 20,
-      spreadRadius: 2,
+      color: AppColors.f1Red.withValues(alpha: 0.35),
+      blurRadius: 16,
+      spreadRadius: 0,
     ),
   ];
 
-  static List<BoxShadow> get cardShadow => [
-    BoxShadow(
-      color: Colors.black.withOpacity(0.5),
-      blurRadius: 12,
-      offset: const Offset(0, 4),
-    ),
-  ];
+  static List<BoxShadow> get cardShadow => const [];
 
   static List<BoxShadow> get lightGlow => [
     BoxShadow(
-      color: AppColors.f1Red.withOpacity(0.8),
-      blurRadius: 30,
-      spreadRadius: 8,
+      color: AppColors.f1Red.withValues(alpha: 0.75),
+      blurRadius: 24,
+      spreadRadius: 4,
     ),
   ];
 }
@@ -295,10 +321,10 @@ class AppTheme {
       primary: AppColors.f1Red,
       onPrimary: AppColors.textOnRed,
       secondary: AppColors.racingGold,
-      onSecondary: Colors.black,
-      surface: AppColors.backgroundSecondary,
+      onSecondary: AppColors.backgroundPrimary,
+      surface: AppColors.backgroundCard,
       onSurface: AppColors.textPrimary,
-      error: AppColors.f1Red,
+      error: AppColors.redFlag,
     ),
     textTheme: TextTheme(
       displayLarge: AppTypography.displayLarge,
@@ -319,23 +345,49 @@ class AppTheme {
     appBarTheme: AppBarTheme(
       backgroundColor: AppColors.backgroundPrimary,
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
       systemOverlayStyle: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
       ),
-      titleTextStyle: AppTypography.headlineSmall,
+      titleTextStyle: AppTypography.headlineMedium,
       iconTheme: const IconThemeData(color: AppColors.textPrimary),
     ),
     bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-      backgroundColor: AppColors.backgroundSecondary,
-      selectedItemColor: AppColors.f1Red,
-      unselectedItemColor: AppColors.textTertiary,
+      backgroundColor: AppColors.backgroundPrimary,
+      selectedItemColor: AppColors.textOnRed,
+      unselectedItemColor: AppColors.textSecondary,
     ),
-    cardTheme: CardThemeData(
+    cardTheme: const CardThemeData(
       color: AppColors.backgroundCard,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        borderRadius: BorderRadius.zero,
+        side: BorderSide(color: AppColors.border, width: 1),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.f1Red,
+        foregroundColor: AppColors.textOnRed,
+        elevation: 0,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        textStyle: AppTypography.labelLarge,
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.textPrimary,
+        side: const BorderSide(color: AppColors.border),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+        textStyle: AppTypography.labelLarge,
+      ),
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: AppColors.backgroundCard,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.zero,
+        side: BorderSide(color: AppColors.border, width: 1),
       ),
     ),
     dividerTheme: const DividerThemeData(
@@ -344,7 +396,7 @@ class AppTheme {
     ),
     iconTheme: const IconThemeData(
       color: AppColors.textSecondary,
-      size: 24,
+      size: 22,
     ),
   );
 
@@ -352,7 +404,7 @@ class AppTheme {
   static const SystemUiOverlayStyle systemOverlayStyle = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: AppColors.backgroundSecondary,
+    systemNavigationBarColor: AppColors.backgroundPrimary,
     systemNavigationBarIconBrightness: Brightness.light,
   );
 }

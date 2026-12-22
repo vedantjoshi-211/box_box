@@ -490,7 +490,7 @@ class _TeamRadioScreenState extends State<TeamRadioScreen> with SingleTickerProv
                             backgroundColor: AppColors.f1Red,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.zero,
                             ),
                           ),
                           icon: const Icon(Icons.podcasts, size: 20),
@@ -517,7 +517,7 @@ class _TeamRadioScreenState extends State<TeamRadioScreen> with SingleTickerProv
                             foregroundColor: Colors.white,
                             side: const BorderSide(color: AppColors.borderHighlight, width: 1.5),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.zero,
                             ),
                           ),
                           icon: _isSharing
@@ -694,7 +694,7 @@ class _TeamRadioScreenState extends State<TeamRadioScreen> with SingleTickerProv
                   margin: const EdgeInsets.symmetric(horizontal: 40),
                   decoration: BoxDecoration(
                     color: const Color(0xFF101316),
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.zero,
                     border: Border.all(color: AppColors.borderHighlight, width: 1.5),
                   ),
                   child: Column(
@@ -746,7 +746,7 @@ class _TeamRadioScreenState extends State<TeamRadioScreen> with SingleTickerProv
       child: Container(
         decoration: BoxDecoration(
           color: const Color(0xFF101316), // Deep Broadcast Charcoal Background (Uniform)
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.zero,
           border: Border.all(color: const Color(0xFF1B1D1F), width: 1.5),
           boxShadow: [
             BoxShadow(
@@ -907,7 +907,7 @@ class _TeamRadioScreenState extends State<TeamRadioScreen> with SingleTickerProv
             color: _isPlaying 
                 ? teamColor.withValues(alpha: 0.8) 
                 : teamColor.withValues(alpha: 0.25),
-            borderRadius: BorderRadius.circular(1.5),
+            borderRadius: BorderRadius.zero,
           ),
         );
       },
@@ -937,7 +937,7 @@ class _TeamRadioScreenState extends State<TeamRadioScreen> with SingleTickerProv
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: AppColors.backgroundCard,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.zero,
             border: Border.all(color: AppColors.border),
           ),
           child: DropdownButtonHideUnderline(
@@ -995,11 +995,11 @@ class _TeamRadioScreenState extends State<TeamRadioScreen> with SingleTickerProv
             filled: true,
             contentPadding: const EdgeInsets.all(12),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.zero,
               borderSide: const BorderSide(color: AppColors.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.zero,
               borderSide: const BorderSide(color: AppColors.f1Red),
             ),
           ),

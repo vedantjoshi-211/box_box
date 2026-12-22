@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
+import '../../providers/navigation_provider.dart';
 import '../../services/ad_service.dart';
 import '../../services/in_app_update_service.dart';
 import '../race/race_weekend_screen.dart';
@@ -9,21 +11,19 @@ import '../standings/standings_screen.dart';
 import '../paddock/paddock_screen.dart';
 import '_home_tab.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0;
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _initialized = false;
 
   @override
   void initState() {
     super.initState();
-    // Check for Play Store updates after first frame renders
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         InAppUpdateService.instance.checkForUpdate(context);
@@ -37,10 +37,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!_initialized) {
       final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
       if (args != null && args.containsKey('tabIndex')) {
-        _selectedIndex = args['tabIndex'] as int;
+        final tabIndex = (args['tabIndex'] as int).clamp(0, 4);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ref.read(selectedTabProvider.notifier).setTab(tabIndex);
+          }
+        });
       }
       _initialized = true;
-      // Preload interstitial ready for PIT WALL tap
       AdService.instance.preloadInterstitialAd();
     }
   }
@@ -48,152 +52,147 @@ class _HomeScreenState extends State<HomeScreen> {
   List<Widget> get _screens => const [
     HomeTab(),
     ScheduleScreen(),
-    RaceWeekendScreen(),
     StandingsScreen(),
+    RaceWeekendScreen(),
     PaddockScreen(),
   ];
 
   void _onItemTapped(int index) {
+    final current = ref.read(selectedTabProvider);
     HapticFeedback.lightImpact();
-    // Show interstitial ad when user taps PIT WALL (index 2)
-    if (index == 2 && _selectedIndex != 2) {
+    // Keep interstitial ad trigger when entering Results / Weekend Hub
+    if (index == 3 && current != 3) {
       AdService.instance.showInterstitialAd(onAdDismissed: () {
-        if (mounted) setState(() => _selectedIndex = 2);
+        if (mounted) {
+          ref.read(selectedTabProvider.notifier).setTab(3);
+        }
       });
     } else {
-      setState(() => _selectedIndex = index);
+      ref.read(selectedTabProvider.notifier).setTab(index);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final selectedIndex = ref.watch(selectedTabProvider);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppTheme.systemOverlayStyle,
       child: Scaffold(
         backgroundColor: AppColors.backgroundPrimary,
         body: IndexedStack(
-          index: _selectedIndex,
+          index: selectedIndex,
           children: _screens,
         ),
-        bottomNavigationBar: _buildBottomNav(),
+        bottomNavigationBar: _buildBottomNav(selectedIndex),
       ),
     );
   }
 
-  Widget _buildBottomNav() {
+  /// Sharp 5-column Stitch motorsport navigation bar
+  /// Active tab: solid racing red `#E10600` fill, crisp white icon & uppercase label.
+  Widget _buildBottomNav(int selectedIndex) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
-    return Container(
-      height: 60 + bottomPadding,
-      padding: EdgeInsets.only(bottom: bottomPadding),
-      decoration: const BoxDecoration(
-        color: Color(0xFF0A0A0A), // Very dark background
-        border: Border(
-          top: BorderSide(color: Color(0xFF1A1A1A), width: 1),
-        ),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              _buildNavItem(0, Icons.home_outlined, 'HOME'),
-              _buildNavItem(1, Icons.flag_outlined, 'RACES'),
-              const SizedBox(width: 64), // Space for central button
-              _buildNavItem(3, Icons.emoji_events_outlined, 'STANDINGS'),
-              _buildNavItem(4, Icons.sports_esports_outlined, 'PADDOCK'),
-            ],
-          ),
-          // Central PIT WALL Button
-          Positioned(
-            top: -24,
-            left: 0,
-            right: 0,
-            child: GestureDetector(
-              onTap: () => _onItemTapped(2),
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: ShapeDecoration(
-                        color: const Color(0xFFFF8000), // McLaren orange style
-                        shape: BeveledRectangleBorder(
-                          borderRadius: const BorderRadius.only(
-                            topLeft: Radius.circular(16),
-                            bottomRight: Radius.circular(16),
-                          ),
-                        ),
-                        shadows: [
-                          BoxShadow(
-                            color: const Color(0xFFFF8000).withOpacity(0.4),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.sensors,
-                        color: Colors.black,
-                        size: 28,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'PIT WALL',
-                      style: AppTypography.labelSmall.copyWith(
-                        color: _selectedIndex == 2
-                            ? AppColors.textPrimary
-                            : AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildNavItem(int index, IconData icon, String label) {
-    final bool isSelected = _selectedIndex == index;
-    return GestureDetector(
-      onTap: () => _onItemTapped(index),
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        width: 70, // Fixed width for consistent spacing
-        padding: const EdgeInsets.only(bottom: 8),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: isSelected ? AppColors.f1Red : Colors.transparent,
-              width: 3,
-            ),
-          ),
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.backgroundPrimary,
+        border: Border(
+          top: BorderSide(color: AppColors.border, width: 2),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.end,
+      ),
+      padding: EdgeInsets.only(bottom: bottomPadding),
+      child: SizedBox(
+        height: 58,
+        child: Row(
           children: [
-            Icon(
-              icon,
-              color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
-              size: 24,
+            _buildNavItem(
+              index: 0,
+              selectedIndex: selectedIndex,
+              icon: Icons.home_outlined,
+              activeIcon: Icons.home,
+              label: 'HOME',
             ),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: AppTypography.labelSmall.copyWith(
-                color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
-                letterSpacing: 1.0,
-              ),
+            _buildNavItem(
+              index: 1,
+              selectedIndex: selectedIndex,
+              icon: Icons.calendar_month_outlined,
+              activeIcon: Icons.calendar_month,
+              label: 'CALENDAR',
+            ),
+            _buildNavItem(
+              index: 2,
+              selectedIndex: selectedIndex,
+              icon: Icons.leaderboard_outlined,
+              activeIcon: Icons.leaderboard,
+              label: 'STANDINGS',
+            ),
+            _buildNavItem(
+              index: 3,
+              selectedIndex: selectedIndex,
+              icon: Icons.flag_outlined,
+              activeIcon: Icons.flag,
+              label: 'RESULTS',
+            ),
+            _buildNavItem(
+              index: 4,
+              selectedIndex: selectedIndex,
+              icon: Icons.workspaces_outlined,
+              activeIcon: Icons.workspaces,
+              label: 'PADDOCK',
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNavItem({
+    required int index,
+    required int selectedIndex,
+    required IconData icon,
+    required IconData activeIcon,
+    required String label,
+  }) {
+    final isSelected = selectedIndex == index;
+    return Expanded(
+      child: Material(
+        color: isSelected ? AppColors.f1Red : AppColors.backgroundPrimary,
+        child: InkWell(
+          onTap: () => _onItemTapped(index),
+          splashColor: AppColors.f1Red.withValues(alpha: 0.25),
+          highlightColor: AppColors.backgroundElevated,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                isSelected ? activeIcon : icon,
+                color: isSelected
+                    ? AppColors.textOnRed
+                    : AppColors.textSecondary,
+                size: 20,
+              ),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: AppTypography.labelSmall.copyWith(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
+                      color: isSelected
+                          ? AppColors.textOnRed
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

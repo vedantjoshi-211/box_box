@@ -1,11 +1,15 @@
 import 'package:intl/intl.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../../providers/timezone_provider.dart';
+import '../sync/season_config.dart';
 
 /// Returns the current UTC time for the app.
 DateTime getAppNow() {
   return DateTime.now().toUtc();
 }
+
+/// Returns the active F1 championship season year via centralized [SeasonConfig].
+int getActiveSeasonYear() => SeasonConfig.activeSeasonYear();
 
 /// Parses an ISO8601 string (UTC) and returns a UTC DateTime
 DateTime? parseToUtc(String? raw) {

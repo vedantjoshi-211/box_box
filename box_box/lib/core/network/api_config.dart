@@ -34,16 +34,30 @@ class ApiConfig {
   /// Override via --dart-define=BACKEND_URL for local development.
   static const String _productionUrl = 'https://f1hub-2vbq.onrender.com';
 
-  static String get backendUrl {
-    // 1. Use explicitly injected URL if provided (e.g. local dev via --dart-define)
-    if (_injectedBackendUrl.isNotEmpty) return _injectedBackendUrl;
+  /// Runtime-overridable base URL (set from main.dart via --dart-define=API_BASE_URL)
+  static String _runtimeBaseUrl = '';
 
-    // 2. Web in dev — use localhost
+  static String get backendUrl {
+    // 1. Use runtime-overridable URL if set (from main.dart)
+    if (_runtimeBaseUrl.isNotEmpty) return _trimTrailingSlash(_runtimeBaseUrl);
+
+    // 2. Use explicitly injected URL if provided (e.g. local dev via --dart-define)
+    if (_injectedBackendUrl.isNotEmpty) return _trimTrailingSlash(_injectedBackendUrl);
+
+    // 3. Web in dev — use localhost
     if (kIsWeb) return 'http://localhost:5000';
 
-    // 3. All mobile devices — use production Render URL
+    // 4. All mobile devices — use production Render URL
     return _productionUrl;
   }
+
+  /// Set the base URL at runtime (called from main.dart before Firebase init)
+  static void setBaseUrl(String url) {
+    _runtimeBaseUrl = _trimTrailingSlash(url);
+  }
+
+  static String _trimTrailingSlash(String url) =>
+      url.endsWith('/') ? url.substring(0, url.length - 1) : url;
 
   /// Whether the app is pointing at a production backend (HTTPS).
   static bool get isProduction => backendUrl.startsWith('https://');

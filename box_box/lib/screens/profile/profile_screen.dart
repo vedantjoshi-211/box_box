@@ -79,7 +79,7 @@ class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateM
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.backgroundCard,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.zero,
           side: BorderSide(color: AppColors.f1Red.withValues(alpha: 0.4), width: 1),
         ),
         title: Text('Sign Out?', style: AppTypography.headlineSmall),
@@ -96,7 +96,7 @@ class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateM
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.f1Red,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('SIGN OUT', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.0)),
@@ -192,7 +192,7 @@ class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateM
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
                                     color: AppColors.f1Red.withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.zero,
                                   ),
                                   child: const Icon(
                                     Icons.support_agent,
@@ -243,7 +243,7 @@ class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateM
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
                                     color: AppColors.f1Red.withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.zero,
                                   ),
                                   child: const Icon(
                                     Icons.privacy_tip_outlined,
@@ -285,7 +285,7 @@ class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateM
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
                                     color: AppColors.f1Red.withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.zero,
                                   ),
                                   child: const Icon(
                                     Icons.description_outlined,
@@ -324,7 +324,7 @@ class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateM
                           backgroundColor: Colors.transparent,
                           foregroundColor: AppColors.f1Red,
                           side: const BorderSide(color: AppColors.f1Red, width: 1.5),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           elevation: 0,
                         ),
@@ -343,6 +343,17 @@ class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateM
                     ),
 
                     const SizedBox(height: 32),
+
+                    ClipRRect(
+                      borderRadius: BorderRadius.zero,
+                      child: Image.asset(
+                        'assets/images/icon.png',
+                        width: 48,
+                        height: 48,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
 
                     Text(
                       'BOX BOX  v1.0.0',
@@ -486,7 +497,7 @@ class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateM
     return Container(
       decoration: BoxDecoration(
         color: AppColors.backgroundCard,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: AppColors.divider),
       ),
       child: Column(

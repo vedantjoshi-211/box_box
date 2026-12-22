@@ -105,7 +105,7 @@ class NotificationService {
 
   /// Initialize FCM — called asynchronously after runApp()
   Future<void> initialize(GlobalKey<NavigatorState> navigatorKey) async {
-    _navigatorKey = navigatorKey; // Store immediately for handlePendingPayload
+    setNavigatorKey(navigatorKey); // Store immediately for handlePendingPayload
     try {
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
@@ -309,18 +309,35 @@ class NotificationService {
 
   /// Called by the splash screen after HomeScreen has mounted, to navigate
   /// to the deep-link destination from a cold-start notification tap.
-  void handlePendingPayload(Map<String, dynamic> data) {
-    _handleNavigationFromPayload(data, _navigatorKey!);
+  Future<void> handlePendingPayload(Map<String, dynamic> data) async {
+    final navigatorKey = await this.navigatorKey;
+    _handleNavigationFromPayload(data, navigatorKey);
   }
 
   // Store navigator key for handlePendingPayload
+  // Use a completer to handle the race condition between splash screen and initialize()
   GlobalKey<NavigatorState>? _navigatorKey;
+  final Completer<GlobalKey<NavigatorState>> _navigatorKeyCompleter = Completer<GlobalKey<NavigatorState>>();
+
+  /// Sets the navigator key — can be called before or after initialize()
+  void setNavigatorKey(GlobalKey<NavigatorState> navigatorKey) {
+    _navigatorKey = navigatorKey;
+    if (!_navigatorKeyCompleter.isCompleted) {
+      _navigatorKeyCompleter.complete(navigatorKey);
+    }
+  }
+
+  /// Gets the navigator key, waiting for it to be set if necessary
+  Future<GlobalKey<NavigatorState>> get navigatorKey async {
+    if (_navigatorKey != null) return _navigatorKey!;
+    return _navigatorKeyCompleter.future;
+  }
 
   void _handleNavigationFromMessage(
     RemoteMessage message,
     GlobalKey<NavigatorState> navigatorKey,
   ) {
-    _navigatorKey = navigatorKey;
+    setNavigatorKey(navigatorKey);
     _handleNavigationFromPayload(message.data, navigatorKey);
   }
 
@@ -404,9 +421,12 @@ class NotificationService {
     final routeToTabIndex = {
       '/home': 0,
       '/schedule': 1,
-      '/race': 2,
-      '/standings': 3,
+      '/calendar': 1,
+      '/standings': 2,
+      '/race': 3,
+      '/results': 3,
       '/paddock': 4,
+      '/more': 4,
     };
 
     if (routeToTabIndex.containsKey(route)) {

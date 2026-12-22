@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.vedant.boxbox.staging">
+
+    <application
+        android:label="BOX BOX Staging"
+        android:icon="@mipmap/ic_launcher_staging">
+    </application>
+</manifest>

@@ -1,52 +1,66 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../data/models/meeting_model.dart';
-import '../data/repositories/meeting_repository.dart';
+import '../core/sync/season_config.dart';
+import '../core/sync/sync_manager.dart';
 import '../core/utils/time_utils.dart';
+import '../data/models/meeting_model.dart';
 import 'session_provider.dart';
 
-/// All meetings for the current year sorted by dateStart
-final meetingsProvider = FutureProvider<List<MeetingModel>>((ref) async {
-  final repo = ref.watch(meetingRepositoryProvider);
-  final year = getAppNow().year;
-  final meetings = await repo.getMeetings(year: year);
-  meetings.sort((a, b) => (a.dateStart ?? DateTime(0)).compareTo(b.dateStart ?? DateTime(0)));
-  return meetings;
+/// Reactive SWR stream of all meetings for the active season (Drift SQLite SSoT).
+/// Emits cached/seed rows immediately, then refreshes asynchronously in background.
+final meetingsProvider = StreamProvider<List<MeetingModel>>((ref) {
+  final manager = SyncManager.instance;
+  final activeYear = getActiveSeasonYear();
+
+  unawaited(manager.meetingsRepo.syncYear(activeYear, phase: manager.currentPhase));
+
+  return manager.meetingsRepo.watchMeetings(activeYear).map((rows) {
+    final sorted = List<MeetingModel>.from(rows)
+      ..sort((a, b) => (a.dateStart ?? DateTime(0)).compareTo(b.dateStart ?? DateTime(0)));
+    return sorted;
+  });
 });
 
-/// First upcoming (next) meeting from the current calendar
+/// First upcoming (next) Grand Prix meeting (excluding Pre-Season Testing).
+/// Derived reactively from local Drift meetings + sessions.
 final nextMeetingProvider = FutureProvider<MeetingModel?>((ref) async {
   final meetings = await ref.watch(meetingsProvider.future);
-  final allSessions = await ref.watch(allSessionsProvider.future);
+  final raceMeetings =
+      meetings.where((m) => !SeasonConfig.isTestingMeeting(m.meetingName)).toList();
+  if (raceMeetings.isEmpty) return null;
+
+  final allSessions = ref.watch(allSessionsProvider).asData?.value ?? [];
   final now = getAppNow();
-  
-  return meetings.firstWhere(
+
+  return raceMeetings.firstWhere(
     (m) {
-      // Find the Race session for this meeting
-      final meetingSessions = allSessions.where((s) => s.meetingKey == m.meetingKey).toList();
+      final meetingSessions =
+          allSessions.where((s) => s.meetingKey == m.meetingKey).toList();
       if (meetingSessions.isNotEmpty) {
         final raceSession = meetingSessions.lastWhere(
-          (s) => s.sessionName == 'Race', 
-          orElse: () => meetingSessions.last
+          (s) => s.sessionName.toLowerCase() == 'race',
+          orElse: () => meetingSessions.last,
         );
-        
-        final sessionEnd = raceSession.dateEnd ?? 
-                           (raceSession.dateStart?.add(const Duration(hours: 3)));
-                           
+        final sessionEnd = raceSession.dateEnd ??
+            (raceSession.dateStart?.add(const Duration(hours: 3)));
         if (sessionEnd != null) {
           return sessionEnd.isAfter(now);
         }
       }
-      
-      // Fallback to meeting date
-      return (m.dateEnd ?? m.dateStart) != null && (m.dateEnd ?? m.dateStart)!.isAfter(now);
+      return (m.dateEnd ?? m.dateStart) != null &&
+          (m.dateEnd ?? m.dateStart)!.isAfter(now);
     },
-    orElse: () => meetings.last,
+    orElse: () => raceMeetings.last,
   );
 });
 
-/// Past (completed) meetings — where dateEnd is before now
+/// Past (completed) meetings — calculated locally using stored UTC timestamps.
 final completedMeetingsProvider = FutureProvider<List<MeetingModel>>((ref) async {
   final meetings = await ref.watch(meetingsProvider.future);
   final now = getAppNow();
-  return meetings.where((m) => (m.dateEnd ?? m.dateStart) != null && (m.dateEnd ?? m.dateStart)!.isBefore(now)).toList();
+  return meetings
+      .where((m) =>
+          (m.dateEnd ?? m.dateStart) != null &&
+          (m.dateEnd ?? m.dateStart)!.isBefore(now))
+      .toList();
 });

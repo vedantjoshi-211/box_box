@@ -70,10 +70,38 @@ class OpenF1Service {
       _get('pit', queryParameters: queryParameters);
 
   // ---------------------------------------------------------------------------
+  // Championship Standings (OpenF1 live/latest — no Cloudflare block!)
+  // ---------------------------------------------------------------------------
+  Future<List<dynamic>> getChampionshipDrivers({Map<String, dynamic>? queryParameters}) =>
+      _get('championship_drivers', queryParameters: queryParameters);
+
+  Future<List<dynamic>> getChampionshipTeams({Map<String, dynamic>? queryParameters}) =>
+      _get('championship_teams', queryParameters: queryParameters);
+
+  // ---------------------------------------------------------------------------
   // Intervals (gap to leader / gap ahead)
   // ---------------------------------------------------------------------------
   Future<List<dynamic>> getIntervals({Map<String, dynamic>? queryParameters}) =>
       _get('intervals', queryParameters: queryParameters);
+
+  // ---------------------------------------------------------------------------
+  // Conditional GET helper (ETag / Last-Modified / 304 Not Modified)
+  // ---------------------------------------------------------------------------
+  Future<Response<dynamic>> getRaw(
+    String endpoint, {
+    Map<String, dynamic>? queryParameters,
+    Map<String, String>? headers,
+  }) async {
+    return _dio.get(
+      endpoint,
+      queryParameters: queryParameters,
+      options: Options(
+        headers: headers,
+        validateStatus: (status) =>
+            status != null && ((status >= 200 && status < 300) || status == 304),
+      ),
+    );
+  }
 
   // ---------------------------------------------------------------------------
   // Private helper

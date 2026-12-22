@@ -1,31 +1,36 @@
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:timeago/timeago.dart' as timeago;
+import 'package:permission_handler/permission_handler.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/caching/image_cache_manager.dart';
+import '../../core/sync/sync_manager.dart';
 import '../../core/utils/time_utils.dart';
-import '../../core/utils/app_utils.dart';
+import '../../data/models/constructor_standing_model.dart';
+import '../../data/models/driver_standing_model.dart';
 import '../../data/models/meeting_model.dart';
 import '../../data/models/session_model.dart';
+import '../../models/news_model.dart';
 import '../../providers/meeting_provider.dart';
+import '../../providers/navigation_provider.dart';
+import '../../providers/news_provider.dart';
+import '../../providers/notification_provider.dart';
 import '../../providers/session_provider.dart';
-import '../../providers/live_timing_provider.dart';
 import '../../providers/standings_provider.dart';
 import '../../providers/timezone_provider.dart';
-import '../../providers/notification_provider.dart';
-import '../../providers/news_provider.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import '../../services/notification_service.dart';
-import '../notifications_screen.dart';
-import '../news/news_list_screen.dart';
-import '../news/news_widget.dart';
-import '../news/news_detail_screen.dart';
-import '../profile/profile_screen.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:permission_handler/permission_handler.dart';
 import '../../widgets/banner_ad_widget.dart';
+import '../../widgets/common/offline_banner.dart';
+import '../../widgets/common/skeleton_loader.dart';
+import '../../widgets/common/stitch_primitives.dart';
+import '../news/news_detail_screen.dart';
+import '../news/news_list_screen.dart';
+import '../circuit/circuit_map_viewer_screen.dart';
+import '../notifications_screen.dart';
+import '../profile/profile_screen.dart';
 
 class HomeTab extends ConsumerStatefulWidget {
   const HomeTab({super.key});
@@ -41,21 +46,24 @@ class _HomeTabState extends ConsumerState<HomeTab> {
   @override
   void initState() {
     super.initState();
-    // Update time every second for countdown
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _now = getAppNow());
     });
-
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkNotificationPermission();
     });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
   }
 
   Future<void> _checkNotificationPermission() async {
     try {
       final settings = await FirebaseMessaging.instance.getNotificationSettings();
       final status = settings.authorizationStatus;
-      // Only show the dialog if not yet granted
       if (status != AuthorizationStatus.authorized &&
           status != AuthorizationStatus.provisional) {
         if (!mounted) return;
@@ -72,82 +80,42 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.backgroundCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: AppColors.f1Red.withValues(alpha: 0.5), width: 1.5),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: AppColors.f1Red, width: 1.5),
         ),
         title: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.f1Red.withValues(alpha: 0.2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.notifications_active, color: AppColors.f1Red, size: 24),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(
+            const Icon(Icons.notifications_active, color: AppColors.f1Red, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
               child: Text(
-                'ENABLE NOTIFICATIONS',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.0,
-                ),
+                'RACE ALERTS',
+                style: AppTypography.headlineSmall.copyWith(letterSpacing: 1.2),
               ),
             ),
           ],
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Allow notifications for latest updates!',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              alreadyDenied
-                  ? 'Notifications are currently blocked. Please go to Settings › Apps › BOX BOX › Notifications to enable them.'
-                  : 'Get instant alerts for breaking motorsport news, live race updates, qualifying results, and paddock highlights directly on your device.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-                height: 1.4,
-              ),
-            ),
-          ],
+        content: Text(
+          alreadyDenied
+              ? 'Notifications are currently blocked. Open Settings › Apps › BOX BOX › Notifications to enable alerts.'
+              : 'Get instant alerts for breaking motorsport news, live race updates, qualifying results, and paddock highlights.',
+          style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text(
+            child: Text(
               'NOT NOW',
-              style: TextStyle(color: AppColors.textTertiary, fontWeight: FontWeight.bold),
+              style: AppTypography.labelMedium.copyWith(color: AppColors.textTertiary),
             ),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.f1Red,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-            ),
             onPressed: () async {
               Navigator.pop(ctx);
               if (alreadyDenied) {
-                // Permission already denied — Android won't show system dialog again.
-                // Guide user to device settings instead.
                 openAppSettings();
               } else {
-                // First time — show the native system permission dialog.
                 try {
                   final settings = await FirebaseMessaging.instance.requestPermission(
                     alert: true,
@@ -156,608 +124,694 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                   );
                   if (settings.authorizationStatus == AuthorizationStatus.authorized) {
                     NotificationService.instance.registerToken();
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Notifications enabled! 🏎️'),
-                          backgroundColor: Colors.green,
-                          duration: Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  } else if (settings.authorizationStatus == AuthorizationStatus.denied) {
-                    if (mounted) {
-                      _showPermissionDialog(alreadyDenied: true);
-                    }
                   }
                 } catch (e) {
                   debugPrint('⚠️ Error requesting notification permission: $e');
                 }
               }
             },
-            child: Text(
-              alreadyDenied ? 'OPEN SETTINGS' : 'ALLOW',
-              style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.0),
-            ),
+            child: Text(alreadyDenied ? 'OPEN SETTINGS' : 'ALLOW'),
           ),
         ],
       ),
     );
   }
 
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  /// Builds a circular avatar for the app bar showing user photo or initials.
-  Widget _buildProfileAvatar() {
-    final user = FirebaseAuth.instance.currentUser;
-    final photoUrl = user?.photoURL;
-
-    String initials = 'F';
-    if (user?.displayName != null && user!.displayName!.isNotEmpty) {
-      final parts = user.displayName!.trim().split(' ');
-      if (parts.length >= 2) {
-        initials = '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-      } else if (parts.first.isNotEmpty) {
-        initials = parts.first[0].toUpperCase();
-      }
-    } else if (user?.email != null && user!.email!.contains('@')) {
-      initials = user.email!.split('@').first[0].toUpperCase();
-    }
-
-    return Container(
-      width: 32,
-      height: 32,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.f1Red.withOpacity(0.8), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.f1Red.withOpacity(0.25),
-            blurRadius: 8,
-            spreadRadius: 1,
-          ),
-        ],
-      ),
-      child: ClipOval(
-        child: photoUrl != null
-            ? Image.network(
-                photoUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => _buildInitialsCircle(initials),
-              )
-            : _buildInitialsCircle(initials),
-      ),
-    );
-  }
-
-  Widget _buildInitialsCircle(String initials) {
-    return Container(
-      color: const Color(0xFF1A0000),
-      child: Center(
-        child: Text(
-          initials,
-          style: AppTypography.labelSmall.copyWith(
-            color: AppColors.f1Red,
-            fontWeight: FontWeight.w900,
-            fontSize: 11,
-          ),
-        ),
-      ),
-    );
+  Future<void> _refreshAll() async {
+    await SyncManager.instance.syncAll(force: true, reason: 'home_pull_refresh');
   }
 
   @override
   Widget build(BuildContext context) {
-    final nextRaceSessionAsync = ref.watch(nextRaceSessionProvider);
     final nextMeetingAsync = ref.watch(nextMeetingProvider);
-    final latestSessionAsync = ref.watch(latestSessionProvider);
-    final completedMeetingsAsync = ref.watch(completedMeetingsProvider);
+    final meetingsAsync = ref.watch(meetingsProvider);
+    final allSessionsAsync = ref.watch(allSessionsProvider);
+    final nextRaceAsync = ref.watch(nextRaceSessionProvider);
+    final driverStandingsAsync = ref.watch(driverStandingsProvider);
+    final constructorStandingsAsync = ref.watch(constructorStandingsProvider);
+    final newsAsync = ref.watch(newsProvider('all'));
     final timezone = ref.watch(timezoneProvider);
+    final unreadCount = ref.watch(unreadCountProvider);
 
-    return CustomScrollView(
-      slivers: [
-        // App bar
-        SliverAppBar(
-          backgroundColor: AppColors.backgroundPrimary,
-          pinned: true,
-          expandedHeight: 70,
-          title: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Image.asset('assets/images/logo.png', height: 32, fit: BoxFit.contain),
-              const SizedBox(width: 12),
-              Text(
-                'BOX BOX',
-                style: GoogleFonts.orbitron(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  fontStyle: FontStyle.italic,
-                  letterSpacing: 1.5,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            Builder(
-              builder: (context) {
-                final unreadCount = ref.watch(unreadCountProvider);
-                return Stack(
-                  alignment: Alignment.center,
+    return Scaffold(
+      backgroundColor: AppColors.backgroundPrimary,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(unreadCount),
+            const OfflineBanner(),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refreshAll,
+                color: AppColors.f1Red,
+                backgroundColor: AppColors.backgroundCard,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                   children: [
-                    IconButton(
-                      tooltip: 'Notifications',
-                      icon: const Icon(Icons.notifications_outlined, color: AppColors.textPrimary, size: 24),
-                      onPressed: () {
-                        Navigator.push(context, MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+                    // 1. UPCOMING GRAND PRIX CENTERPIECE
+                    _buildNextGpCard(
+                      nextMeetingAsync: nextMeetingAsync,
+                      meetingsAsync: meetingsAsync,
+                      allSessionsAsync: allSessionsAsync,
+                      nextRaceAsync: nextRaceAsync,
+                      timezone: timezone,
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // 2. DRIVER STANDINGS (TOP 3)
+                    StitchSectionHeader(
+                      title: 'Driver Standings',
+                      actionLabel: 'Full Tower →',
+                      onActionTap: () {
+                        ref.read(standingsTabProvider.notifier).setTab(0);
+                        ref.read(selectedTabProvider.notifier).setTab(2);
                       },
                     ),
-                    if (unreadCount > 0)
-                      Positioned(
-                        right: 8,
-                        top: 10,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppColors.f1Red,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppColors.backgroundPrimary, width: 1.5),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.f1Red.withOpacity(0.6),
-                                blurRadius: 6,
-                                spreadRadius: 1,
-                              ),
-                            ],
-                          ),
-                          constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-                          child: Center(
-                            child: Text(
-                              unreadCount > 99 ? '99+' : '$unreadCount',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                                height: 1.0,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-            PopupMenuButton<AppTimezone>(
-              initialValue: ref.watch(timezoneProvider),
-              icon: Row(
-                children: [
-                  Text(
-                    ref.watch(timezoneProvider).displayName,
-                    style: const TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.bold),
-                  ),
-                  const Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
-                ],
-              ),
-              color: AppColors.backgroundCard,
-              onSelected: (AppTimezone tz) {
-                ref.read(timezoneProvider.notifier).setTimezone(tz);
-              },
-              itemBuilder: (BuildContext context) {
-                return [
-                  const PopupMenuItem<AppTimezone>(
-                    enabled: false,
-                    child: Text('TIME ZONES', style: TextStyle(color: AppColors.textTertiary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-                  ),
-                  ...AppTimezone.values.map((AppTimezone tz) {
-                    return PopupMenuItem<AppTimezone>(
-                      value: tz,
-                      child: Text(tz.displayName, style: const TextStyle(color: Colors.white)),
-                    );
-                  }),
-                ];
-              },
-            ),
-            IconButton(
-              tooltip: 'My Profile',
-              icon: _buildProfileAvatar(),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
-                );
-              },
-            ),
-          ],
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(1),
-            child: Container(height: 1, color: AppColors.divider),
-          ),
-        ),
+                    const SizedBox(height: 10),
+                    _buildDriverStandingsTower(driverStandingsAsync),
 
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // --- LIVE STATUS BAR ---
-              _buildStatusBar(latestSessionAsync),
+                    const SizedBox(height: 24),
 
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // --- NEXT RACE SECTION ---
-                    _buildSectionHeader('NEXT RACE', 'GRAND PRIX'),
-                    const SizedBox(height: 12),
-                    nextRaceSessionAsync.when(
-                      data: (session) => nextMeetingAsync.when(
-                        data: (meeting) => _buildNextRaceHero(session, meeting, timezone),
-                        loading: () => _loadingCard(),
-                        error: (_, __) => _buildNextRaceHero(session, null, timezone),
-                      ),
-                      loading: () => _loadingCard(),
-                      error: (e, _) => _errorCard('Failed to load race data', () => ref.refresh(nextRaceSessionProvider)),
+                    // 3. CONSTRUCTORS (TOP 3)
+                    StitchSectionHeader(
+                      title: 'Constructors',
+                      actionLabel: 'Compare →',
+                      onActionTap: () {
+                        ref.read(standingsTabProvider.notifier).setTab(1);
+                        ref.read(selectedTabProvider.notifier).setTab(2);
+                      },
                     ),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 10),
+                    _buildConstructorsBars(constructorStandingsAsync),
 
-                    // --- CHAMPIONSHIP LEADER --- (static data — OpenF1 limitation)
-                    _buildSectionHeader('STANDINGS', 'CHAMPIONSHIP LEADER'),
-                    const SizedBox(height: 12),
-                    _buildChampionshipLeaderCard(),
-                    const SizedBox(height: 32),
+                    const SizedBox(height: 20),
 
-                    // --- RECENT RACES ---
-                    _buildSectionHeader('LATEST', 'COMPLETED RACES'),
-                    const SizedBox(height: 12),
-                    completedMeetingsAsync.when(
-                      data: (meetings) => _buildCompletedRacesRow(meetings),
-                      loading: () => _loadingCard(height: 120),
-                      error: (_, __) => const SizedBox(),
+                    // Inline banner ad (sharp bordered slot)
+                    const Center(child: BannerAdWidget()),
+
+                    const SizedBox(height: 20),
+
+                    // 4. LATEST RESULT
+                    _buildLatestResultSection(
+                      driverStandingsAsync: driverStandingsAsync,
+                      meetingsAsync: meetingsAsync,
                     ),
-                    const SizedBox(height: 32),
 
-                    // --- BANNER AD ---
-                    const BannerAdWidget(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 24),
 
-                    // --- LATEST NEWS ---
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buildSectionHeader('LATEST', 'F1 NEWS'),
-                        TextButton(
-                          onPressed: () {
-                            Navigator.push(context, MaterialPageRoute(builder: (_) => const NewsListScreen()));
-                          },
-                          child: const Text('SHOW MORE', style: TextStyle(color: AppColors.f1Red)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    ref.watch(newsProvider('All')).when(
-                      data: (articles) {
-                        if (articles.isEmpty) {
-                          return GestureDetector(
-                            onTap: () => ref.refresh(newsProvider('All')),
-                            child: Container(
-                              height: 80,
-                              alignment: Alignment.center,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.refresh, color: AppColors.textTertiary, size: 24),
-                                  const SizedBox(height: 6),
-                                  Text('No articles yet. Tap to refresh.',
-                                      style: AppTypography.bodySmall.copyWith(color: AppColors.textTertiary)),
-                                ],
-                              ),
-                            ),
-                          );
-                        }
-                        return SizedBox(
-                          height: 220,
-                          child: ListView.builder(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: articles.length > 5 ? 5 : articles.length,
-                            itemBuilder: (context, index) {
-                              return NewsCardWidget(
-                                news: articles[index],
-                                onTap: () {
-                                  Navigator.push(context, MaterialPageRoute(builder: (_) => NewsDetailScreen(news: articles[index])));
-                                },
-                              );
-                            },
-                          ),
+                    // 5. PADDOCK WIRE (NEWS)
+                    StitchSectionHeader(
+                      title: 'Paddock Wire',
+                      actionLabel: 'All Stories →',
+                      onActionTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const NewsListScreen()),
                         );
                       },
-                      loading: () => _loadingCard(height: 220),
-                      error: (e, _) => GestureDetector(
-                        onTap: () => ref.refresh(newsProvider('All')),
-                        child: Container(
-                          height: 80,
-                          decoration: BoxDecoration(
-                            color: AppColors.backgroundCard,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppColors.divider),
-                          ),
-                          alignment: Alignment.center,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.wifi_off_rounded, color: AppColors.f1Red, size: 22),
-                              const SizedBox(height: 6),
-                              Text('Could not load news. Tap to retry.',
-                                  style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary)),
-                            ],
-                          ),
-                        ),
-                      ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 10),
+                    _buildPaddockWire(newsAsync),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildStatusBar(AsyncValue<SessionModel?> latestSessionAsync) {
+  /// Top header bar matched seamlessly to `logo.png` pure `#000000` background.
+  /// Bigger crisp BOX BOX logo + compact sharp Timezone Selector + Alerts + Profile.
+  Widget _buildHeader(int unreadCount) {
+    final timezone = ref.watch(timezoneProvider);
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFF1A1A1A))),
+        color: Colors.black,
+        border: Border(
+          bottom: BorderSide(color: AppColors.border, width: 2),
+        ),
       ),
-      child: latestSessionAsync.when(
-        data: (session) {
-          if (session == null) {
-            return Row(children: [
-              Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.textTertiary, shape: BoxShape.circle)),
-              const SizedBox(width: 8),
-              Text('NO ACTIVE SESSION', style: AppTypography.labelSmall.copyWith(color: AppColors.textTertiary, letterSpacing: 1.5)),
-            ]);
+      child: Row(
+        children: [
+          Image.asset(
+            'assets/images/logo.png',
+            height: 34,
+            fit: BoxFit.contain,
+          ),
+          const Spacer(),
+          // Timezone selector button
+          GestureDetector(
+            onTap: _showTimezonePicker,
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              height: 42,
+              padding: const EdgeInsets.symmetric(horizontal: 9),
+              decoration: BoxDecoration(
+                color: AppColors.backgroundCard,
+                border: Border.all(color: AppColors.border, width: 1),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.public,
+                    color: AppColors.racingGold,
+                    size: 15,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    timezone.displayName.toUpperCase(),
+                    style: AppTypography.monoSmall.copyWith(
+                      color: AppColors.textPrimary,
+                      fontSize: 10.5,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  const Icon(
+                    Icons.keyboard_arrow_down,
+                    color: AppColors.textSecondary,
+                    size: 15,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          StitchIconButton(
+            icon: Icons.notifications_outlined,
+            tooltip: 'Race Alerts',
+            badgeCount: unreadCount,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+              );
+            },
+          ),
+          const SizedBox(width: 6),
+          StitchIconButton(
+            icon: Icons.person_outline,
+            tooltip: 'Profile',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ProfileScreen()),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Sharp 0px Stitch bottom sheet for switching app-wide session timezone
+  void _showTimezonePicker() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.backgroundCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.zero,
+        side: BorderSide(color: AppColors.border, width: 1.5),
+      ),
+      builder: (ctx) {
+        return Consumer(
+          builder: (context, ref, _) {
+            final current = ref.watch(timezoneProvider);
+            final nowUtc = getAppNow();
+            return SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: const BoxDecoration(
+                      color: Colors.black,
+                      border: Border(
+                        bottom: BorderSide(color: AppColors.border, width: 1.5),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.public, color: AppColors.racingGold, size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              'SELECT TIMEZONE',
+                              style: AppTypography.headlineSmall.copyWith(fontSize: 20),
+                            ),
+                          ],
+                        ),
+                        GestureDetector(
+                          onTap: () => Navigator.pop(ctx),
+                          child: const Icon(Icons.close, color: AppColors.textSecondary, size: 20),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ...AppTimezone.values.map((tz) {
+                    final selected = tz == current;
+                    final preview = formatDateTimeInZone(nowUtc, tz, 'EEE HH:mm');
+                    return InkWell(
+                      onTap: () {
+                        ref.read(timezoneProvider.notifier).setTimezone(tz);
+                        Navigator.pop(ctx);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? AppColors.f1Red.withValues(alpha: 0.14)
+                              : Colors.transparent,
+                          border: const Border(
+                            bottom: BorderSide(color: AppColors.divider, width: 1),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 4,
+                              height: 24,
+                              color: selected ? AppColors.f1Red : Colors.transparent,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    tz.displayName.toUpperCase(),
+                                    style: AppTypography.titleMedium.copyWith(
+                                      color: selected ? Colors.white : AppColors.textPrimary,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  Text(
+                                    tz.tzName ?? 'Device local timezone',
+                                    style: AppTypography.monoSmall.copyWith(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 10,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              preview.toUpperCase(),
+                              style: AppTypography.monoSmall.copyWith(
+                                color: selected ? AppColors.racingGold : AppColors.textSecondary,
+                                fontSize: 11,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Icon(
+                              selected ? Icons.check_box : Icons.check_box_outline_blank,
+                              color: selected ? AppColors.f1Red : AppColors.textTertiary,
+                              size: 18,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  /// 1. Upcoming Grand Prix Centerpiece Card (2px racing red border)
+  Widget _buildNextGpCard({
+    required AsyncValue<MeetingModel?> nextMeetingAsync,
+    required AsyncValue<List<MeetingModel>> meetingsAsync,
+    required AsyncValue<List<SessionModel>> allSessionsAsync,
+    required AsyncValue<SessionModel?> nextRaceAsync,
+    required AppTimezone timezone,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.backgroundCard,
+        border: Border.all(color: AppColors.f1Red, width: 2),
+      ),
+      child: nextMeetingAsync.when(
+        loading: () => const SizedBox(
+          height: 290,
+          child: Center(child: CircularProgressIndicator(color: AppColors.f1Red)),
+        ),
+        error: (e, _) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            children: [
+              const Icon(Icons.error_outline, color: AppColors.f1Red, size: 32),
+              const SizedBox(height: 10),
+              Text(
+                'UNABLE TO LOAD GRAND PRIX',
+                style: AppTypography.headlineSmall,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                e.toString(),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: AppTypography.bodySmall,
+              ),
+              const SizedBox(height: 14),
+              ElevatedButton(
+                onPressed: _refreshAll,
+                child: const Text('RETRY'),
+              ),
+            ],
+          ),
+        ),
+        data: (meeting) {
+          if (meeting == null) {
+            return Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: Text(
+                  'NO UPCOMING GRAND PRIX DATA',
+                  style: AppTypography.headlineSmall,
+                ),
+              ),
+            );
           }
 
-          // Check live weather
-          final weatherAsync = ref.watch(sessionWeatherProvider(session.sessionKey));
-          final weather = weatherAsync.when(data: (w) => w, loading: () => null, error: (_, __) => null);
-          final isLive = session.isLive;
+          // Compute round number
+          final allMeetings = (meetingsAsync.value ?? [])
+              .where((m) => !m.meetingName.toLowerCase().contains('testing'))
+              .toList();
+          final totalRounds = allMeetings.isEmpty ? 24 : allMeetings.length;
+          final idx = allMeetings.indexWhere((m) => m.meetingKey == meeting.meetingKey);
+          final roundLabel = idx >= 0
+              ? 'R${pad2(idx + 1)} / $totalRounds'
+              : 'R-- / $totalRounds';
 
-          return Row(
+          // Filter sessions for this meeting
+          final sessions = (allSessionsAsync.value ?? [])
+              .where((s) => s.meetingKey == meeting.meetingKey)
+              .toList()
+            ..sort((a, b) => (a.dateStart ?? DateTime(0)).compareTo(b.dateStart ?? DateTime(0)));
+
+          SessionModel? raceSession = nextRaceAsync.value;
+          if (raceSession == null && sessions.isNotEmpty) {
+            raceSession = sessions.lastWhere(
+              (s) => s.sessionName.toLowerCase().contains('race'),
+              orElse: () => sessions.last,
+            );
+          }
+
+          final targetDate = raceSession?.dateStart ?? meeting.dateStart;
+          final remaining = targetDate != null && targetDate.isAfter(_now)
+              ? targetDate.difference(_now)
+              : Duration.zero;
+          final isLive = sessions.any((s) => s.isLive);
+
+          // Date range text
+          String dateRange = 'TBD';
+          if (meeting.dateStart != null && meeting.dateEnd != null) {
+            final start = formatDateTimeInZone(meeting.dateStart!, timezone, 'MMM dd');
+            final end = formatDateTimeInZone(meeting.dateEnd!, timezone, 'dd');
+            final yr = formatDateTimeInZone(meeting.dateStart!, timezone, 'yyyy');
+            dateRange = '$start – $end // $yr';
+          } else if (meeting.dateStart != null) {
+            dateRange = formatDateTimeInZone(meeting.dateStart!, timezone, 'MMM dd // yyyy');
+          }
+
+          final startTimeStr = targetDate != null
+              ? formatDateTimeInZone(targetDate, timezone, 'EEE HH:mm')
+              : 'TBD';
+
+          final tzLabel = timezone == AppTimezone.local ? 'LOCAL' : timezone.name.toUpperCase();
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (session.isCompleted)
-                const Icon(Icons.check_circle, color: Color(0xFF52E252), size: 12)
-              else
-                Container(
-                  width: 6, height: 6,
-                  decoration: BoxDecoration(
-                    color: isLive ? AppColors.f1Red : AppColors.textTertiary,
-                    shape: BoxShape.circle,
+              // Top telemetry bar
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: const BoxDecoration(
+                  color: AppColors.backgroundElevated,
+                  border: Border(
+                    bottom: BorderSide(color: AppColors.border, width: 1),
                   ),
                 ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  isLive
-                      ? 'LIVE  ·  ${session.sessionName.toUpperCase()} ${session.location.toUpperCase()}'
-                          '${weather != null ? ' /// AIR ${weather.airTemperature?.toStringAsFixed(0) ?? '--'}°C /// TRACK ${weather.trackTemperature?.toStringAsFixed(0) ?? '--'}°C' : ''}'
-                      : '${session.sessionName.toUpperCase()} · ${session.location.toUpperCase()} · ${session.isCompleted ? 'COMPLETED' : 'UPCOMING'}',
-                  style: AppTypography.labelSmall.copyWith(
-                    color: isLive ? AppColors.textSecondary : AppColors.textTertiary,
-                    letterSpacing: 1.5,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        StitchBadge(
+                          label: isLive ? 'LIVE NOW' : 'NEXT GP',
+                          borderColor: AppColors.f1Red,
+                          dotColor: AppColors.f1Red,
+                        ),
+                        const SizedBox(width: 6),
+                        StitchBadge(
+                          label: roundLabel,
+                          borderColor: AppColors.border,
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Text(
+                          '${countryFlagEmoji(meeting.countryCode)} ${meeting.countryCode.isNotEmpty ? meeting.countryCode.toUpperCase() : ''}',
+                          style: AppTypography.monoSmall.copyWith(
+                            color: AppColors.textPrimary,
+                            fontSize: 11,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const CheckeredSquare(size: 16),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+
+              // Main card body
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Date + GP Title + Circuit Vector Outline
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                dateRange.toUpperCase(),
+                                style: AppTypography.monoSmall.copyWith(
+                                  color: AppColors.racingGold,
+                                  fontSize: 10.5,
+                                  letterSpacing: 0.7,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                meeting.meetingName.toUpperCase(),
+                                style: AppTypography.displayLarge.copyWith(
+                                  fontSize: 34,
+                                  height: 0.96,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                meeting.circuitShortName.isNotEmpty
+                                    ? '${meeting.circuitShortName.toUpperCase()} • ${meeting.location.toUpperCase()}'
+                                    : meeting.countryName.toUpperCase(),
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: AppColors.textSecondary,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        GestureDetector(
+                          onTap: () {
+                            CircuitMapViewerScreen.open(
+                              context,
+                              seed:
+                                  '${meeting.circuitShortName} ${meeting.location} ${meeting.meetingName} ${meeting.countryName}',
+                              title: meeting.meetingName,
+                              subtitle: meeting.circuitShortName.isNotEmpty
+                                  ? '${meeting.circuitShortName} • ${meeting.location}, ${meeting.countryName}'
+                                  : meeting.countryName,
+                              badgeLabel: roundLabel,
+                              dateLabel: dateRange,
+                              countryCode: meeting.countryCode,
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: AppColors.backgroundPrimary,
+                              border: Border.all(color: AppColors.border, width: 1),
+                            ),
+                            child: Stack(
+                              children: [
+                                CircuitVectorMark(
+                                  seed:
+                                      '${meeting.circuitShortName} ${meeting.location} ${meeting.meetingName} ${meeting.countryName}',
+                                  width: 108,
+                                  height: 70,
+                                ),
+                                const Positioned(
+                                  right: 0,
+                                  bottom: 0,
+                                  child: Icon(
+                                    Icons.open_in_full,
+                                    size: 12,
+                                    color: AppColors.racingGold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 18),
+
+                    // Lights Out Countdown header
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          isLive ? 'SESSION IN PROGRESS' : 'LIGHTS OUT COUNTDOWN',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: AppColors.textSecondary,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: _showTimezonePicker,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '$startTimeStr $tzLabel'.toUpperCase(),
+                                style: AppTypography.monoSmall.copyWith(
+                                  color: AppColors.racingGold,
+                                  fontSize: 10,
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              const Icon(
+                                Icons.keyboard_arrow_down,
+                                size: 13,
+                                color: AppColors.racingGold,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+
+                    // 4 sharp countdown boxes (SEC box bordered red!)
+                    Row(
+                      children: [
+                        _buildCountdownCell(pad2(remaining.inDays), 'DAYS', false),
+                        const SizedBox(width: 6),
+                        _buildCountdownCell(pad2(remaining.inHours % 24), 'HRS', false),
+                        const SizedBox(width: 6),
+                        _buildCountdownCell(pad2(remaining.inMinutes % 60), 'MIN', false),
+                        const SizedBox(width: 6),
+                        _buildCountdownCell(pad2(remaining.inSeconds % 60), 'SEC', true),
+                      ],
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Primary red sharp CTA button → redirects to Calendar & opens this weekend!
+                    SizedBox(
+                      height: 46,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.f1Red,
+                          foregroundColor: AppColors.textOnRed,
+                          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                          elevation: 0,
+                        ),
+                        onPressed: () {
+                          ref
+                              .read(calendarFocusMeetingProvider.notifier)
+                              .focus(meeting.meetingKey);
+                          ref.read(selectedTabProvider.notifier).setTab(1);
+                        },
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'OPEN WEEKEND HUB',
+                              style: AppTypography.labelLarge.copyWith(
+                                color: Colors.white,
+                                letterSpacing: 1.3,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.arrow_forward, size: 17),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           );
         },
-        loading: () => Row(children: [
-          Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.textTertiary, shape: BoxShape.circle)),
-          const SizedBox(width: 8),
-          Text('LOADING...', style: AppTypography.labelSmall.copyWith(color: AppColors.textTertiary, letterSpacing: 1.5)),
-        ]),
-        error: (_, __) => const SizedBox(),
       ),
     );
   }
 
-  Widget _buildNextRaceHero(SessionModel? raceSession, MeetingModel? meeting, AppTimezone timezone) {
-    // Calculate real countdown to the race session start
-    Duration countdown = Duration.zero;
-    String raceName = meeting?.meetingName ?? 'Next Grand Prix';
-    String location = meeting != null ? '${meeting.circuitShortName} · ${meeting.location}' : '';
-
-    if (raceSession?.dateStart != null) {
-      final diff = raceSession!.dateStart!.difference(_now);
-      countdown = diff.isNegative ? Duration.zero : diff;
-    }
-
-    final d = countdown.inDays;
-    final h = countdown.inHours.remainder(24).toString().padLeft(2, '0');
-    final m = countdown.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = countdown.inSeconds.remainder(60).toString().padLeft(2, '0');
-
-    final raceDateStr = raceSession?.dateStart != null
-        ? '${formatDateTimeInZone(raceSession!.dateStart!, timezone, 'd MMM · HH:mm')} ${timezone.displayName}'
-        : '—';
-
-    // Flag removed to prevent rendering issues on Windows
-
-    final roundStr = meeting != null ? 'NEXT RACE' : 'NEXT RACE';
-
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F0F12),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.f1Red.withOpacity(0.4), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.f1Red.withOpacity(0.2),
-            blurRadius: 30,
-            spreadRadius: -10,
-            offset: const Offset(0, 10),
+  Widget _buildCountdownCell(String value, String label, bool highlight) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.backgroundPrimary,
+          border: Border.all(
+            color: highlight ? AppColors.f1Red : AppColors.border,
+            width: highlight ? 1.5 : 1,
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(11),
-        child: Stack(
+        ),
+        child: Column(
           children: [
-            // Aggressive angled background stripe
-            Positioned(
-              right: -50,
-              bottom: -50,
-              top: -50,
-              child: Transform.rotate(
-                angle: -0.35,
-                child: Container(
-                  width: 140,
-                  color: AppColors.f1Red.withOpacity(0.08),
-                ),
+            Text(
+              value,
+              style: AppTypography.countdownNumber.copyWith(
+                color: highlight ? AppColors.f1Red : AppColors.textPrimary,
+                fontSize: 22,
               ),
             ),
-            // Skewed left accent bar
-            Positioned(
-              left: -15,
-              top: -10,
-              bottom: -10,
-              child: Transform(
-                transform: Matrix4.skewX(-0.2),
-                child: Container(width: 20, color: AppColors.f1Red),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(left: 16, top: 14, bottom: 14, right: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Skewed "NEXT RACE" Badge
-                  Transform(
-                    transform: Matrix4.skewX(-0.2),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [AppColors.f1Red, Color(0xFF990000)],
-                        ),
-                      ),
-                      child: Transform(
-                        transform: Matrix4.skewX(0.2), // Un-skew text
-                        child: Text(
-                          roundStr,
-                          style: GoogleFonts.titilliumWeb(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: 2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          raceName.toUpperCase(),
-                          style: GoogleFonts.orbitron(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: 1.0,
-                            height: 1.1,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      SizedBox(
-                        height: 24,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFF6B00), // Fancode Orange
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                          ),
-                          icon: const Icon(Icons.play_arrow_rounded, size: 14),
-                          label: Text(
-                            'WATCH LIVE',
-                            style: GoogleFonts.titilliumWeb(fontWeight: FontWeight.bold, fontSize: 9, letterSpacing: 0.5),
-                          ),
-                          onPressed: () async {
-                            final url = Uri.parse('https://fancode.onelink.me/tTJR/dqn4zbgp');
-                            try {
-                              await launchUrl(url, mode: LaunchMode.externalApplication);
-                            } catch (e) {
-                              debugPrint('Could not launch fancode: $e');
-                            }
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  if (location.isNotEmpty)
-                    Row(
-                      children: [
-                        const Icon(Icons.location_on, size: 11, color: AppColors.textTertiary),
-                        const SizedBox(width: 4),
-                        Text(location, style: AppTypography.bodySmall.copyWith(fontSize: 10, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
-                      ],
-                    ),
-                  const SizedBox(height: 14),
-                  // Countdown
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _countdownUnit('$d', 'DAYS'),
-                      _countdownSeparator(),
-                      _countdownUnit(h, 'HRS'),
-                      _countdownSeparator(),
-                      _countdownUnit(m, 'MIN'),
-                      _countdownSeparator(),
-                      _countdownUnit(s, 'SEC'),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  // Race date
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.04),
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: Colors.white.withOpacity(0.05)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.sports_score, size: 14, color: Colors.white70),
-                        const SizedBox(width: 6),
-                        Text(
-                          'RACE: $raceDateStr', 
-                          style: GoogleFonts.titilliumWeb(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: AppTypography.labelSmall.copyWith(
+                fontSize: 9,
+                color: highlight ? AppColors.textPrimary : AppColors.textTertiary,
+                letterSpacing: 1.0,
               ),
             ),
           ],
@@ -766,314 +820,683 @@ class _HomeTabState extends ConsumerState<HomeTab> {
     );
   }
 
-  Widget _buildCompletedRacesRow(List<MeetingModel> meetings) {
-    final recent = meetings.reversed.take(4).toList();
-    if (recent.isEmpty) {
-      return Text('No completed races yet.', style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary));
-    }
-
-    return SizedBox(
-      height: 110,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: recent.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
-        itemBuilder: (_, i) => _buildCompactRaceCard(recent[i]),
-      ),
-    );
-  }
-
-  Widget _buildCompactRaceCard(MeetingModel m) {
-    String flag = AppUtils.getFlagEmoji(m.countryCode);
-
-    final dateStr = m.dateStart != null ? DateFormat('d MMM').format(m.dateStart!) : '—';
-
+  /// 2. Driver Standings Top 3 Tower
+  Widget _buildDriverStandingsTower(AsyncValue<List<DriverStandingModel>> standingsAsync) {
     return Container(
-      width: 130,
       decoration: BoxDecoration(
         color: AppColors.backgroundCard,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: AppColors.border, width: 1),
       ),
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: standingsAsync.when(
+        loading: () => const SizedBox(
+          height: 150,
+          child: Center(child: CircularProgressIndicator(color: AppColors.f1Red, strokeWidth: 2)),
+        ),
+        error: (_, __) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(flag, style: const TextStyle(fontSize: 18)),
-              const Spacer(),
-              const Icon(Icons.check_circle, color: Color(0xFF52E252), size: 14),
-            ],
-          ),
-          const Spacer(),
-          Text(
-            m.meetingName,
-            style: AppTypography.bodySmall.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 4),
-          Text(dateStr, style: AppTypography.labelSmall.copyWith(color: AppColors.textTertiary)),
-        ],
-      ),
-    );
-  }
-
-  // Championship leader card — from Jolpi API
-  Widget _buildChampionshipLeaderCard() {
-    final standingsAsync = ref.watch(driverStandingsProvider);
-    
-    return standingsAsync.when(
-      data: (drivers) {
-        if (drivers.isEmpty) return const SizedBox.shrink();
-        final leader = drivers.first;
-        
-        final constructorId = leader.constructorId.toLowerCase();
-        Color teamColor = AppColors.f1Red;
-        if (constructorId.contains('red_bull')) {
-          teamColor = const Color(0xFF3671C6);
-        } else if (constructorId.contains('mclaren')) teamColor = const Color(0xFFFF8000);
-        else if (constructorId.contains('ferrari')) teamColor = const Color(0xFFE8002D);
-        else if (constructorId.contains('mercedes')) teamColor = const Color(0xFF27F4D2);
-        else if (constructorId.contains('aston_martin')) teamColor = const Color(0xFF229971);
-        
-        return Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF0F0F12),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: teamColor.withOpacity(0.4), width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: teamColor.withOpacity(0.15),
-                blurRadius: 30,
-                spreadRadius: -10,
-                offset: const Offset(0, 10),
+              Text('STANDINGS UNAVAILABLE', style: AppTypography.monoSmall),
+              TextButton(
+                onPressed: () => ref.invalidate(driverStandingsProvider),
+                child: const Text('RETRY'),
               ),
             ],
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(11),
-            child: Stack(
-              children: [
-                // Angled background stripe for team color
-                Positioned(
-                  right: -50,
-                  bottom: -50,
-                  top: -50,
-                  child: Transform.rotate(
-                    angle: -0.35,
-                    child: Container(
-                      width: 140,
-                      color: teamColor.withOpacity(0.08),
+        ),
+        data: (drivers) {
+          if (drivers.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.all(18),
+              child: Text('NO STANDINGS DATA YET', style: AppTypography.monoSmall),
+            );
+          }
+
+          final top3 = drivers.take(3).toList();
+          final leaderPts = parsePts(top3.first.points);
+          final isPreSeason = leaderPts <= 0;
+
+          return Column(
+            children: [
+              // Table header
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: const BoxDecoration(
+                  color: AppColors.backgroundElevated,
+                  border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(width: 34, child: Text('POS', style: _tableHeaderStyle())),
+                    Expanded(
+                      child: Text(
+                        isPreSeason
+                            ? 'DRIVER • ${getActiveSeasonYear()} PRE-SEASON'
+                            : 'DRIVER',
+                        style: _tableHeaderStyle(),
+                      ),
                     ),
-                  ),
+                    SizedBox(
+                      width: 52,
+                      child: Text(
+                        isPreSeason ? 'NO.' : 'GAP',
+                        textAlign: TextAlign.right,
+                        style: _tableHeaderStyle(),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 48,
+                      child: Text('PTS', textAlign: TextAlign.right, style: _tableHeaderStyle()),
+                    ),
+                  ],
                 ),
-                // Skewed left bar
-                Positioned(
-                  left: -15,
-                  top: -10,
-                  bottom: -10,
-                  child: Transform(
-                    transform: Matrix4.skewX(-0.2),
-                    child: Container(width: 20, color: teamColor),
+              ),
+              ...top3.asMap().entries.map((entry) {
+                final i = entry.key;
+                final d = entry.value;
+                final pts = parsePts(d.points);
+                final gapStr = isPreSeason
+                    ? '#${d.permanentNumber}'
+                    : formatPointsGap(leaderPts, pts);
+                final teamColor = getF1TeamColor(d.constructorId.isNotEmpty ? d.constructorId : d.constructorName);
+                final initial = d.givenName.isNotEmpty ? '${d.givenName[0]}. ' : '';
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                  decoration: BoxDecoration(
+                    border: i < top3.length - 1
+                        ? const Border(bottom: BorderSide(color: AppColors.divider, width: 1))
+                        : null,
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
                   child: Row(
                     children: [
-                      Container(
-                        width: 36, height: 36,
-                        decoration: BoxDecoration(
-                          gradient: AppColors.goldGradient,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(color: AppColors.racingGold.withOpacity(0.4), blurRadius: 10, spreadRadius: -2)
-                          ]
-                        ),
-                        child: Center(
-                          child: Text('P1', style: AppTypography.titleMedium.copyWith(fontSize: 12, color: Colors.black, fontWeight: FontWeight.w900)),
+                      SizedBox(
+                        width: 34,
+                        child: Text(
+                          isPreSeason
+                              ? '—'
+                              : pad2(int.tryParse(d.position) ?? (i + 1)),
+                          style: AppTypography.monoMedium.copyWith(
+                            color: (!isPreSeason && i == 0)
+                                ? AppColors.racingGold
+                                : AppColors.textSecondary,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      Container(width: 3, height: 28, color: teamColor),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${leader.givenName} ${leader.familyName}'.toUpperCase(), 
-                              style: GoogleFonts.orbitron(fontSize: 14, fontWeight: FontWeight.w900, letterSpacing: 0.5, color: Colors.white), 
-                              maxLines: 1, 
-                              overflow: TextOverflow.ellipsis
+                              '$initial${d.familyName}'.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.titleMedium.copyWith(
+                                fontSize: 13.5,
+                                letterSpacing: 0.4,
+                              ),
                             ),
-                            const SizedBox(height: 2),
                             Text(
-                              leader.constructorName.toUpperCase(), 
-                              style: GoogleFonts.titilliumWeb(fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.5, color: teamColor), 
-                              maxLines: 1, 
-                              overflow: TextOverflow.ellipsis
+                              '${d.constructorName} • #${d.permanentNumber}${(int.tryParse(d.wins) ?? 0) > 0 ? ' • ${d.wins}W' : ''}'.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.monoSmall.copyWith(
+                                color: AppColors.textTertiary,
+                                fontSize: 9.5,
+                              ),
                             ),
                           ],
                         ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            leader.points, 
-                            style: GoogleFonts.orbitron(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, shadows: [
-                              Shadow(color: AppColors.racingGold.withOpacity(0.6), blurRadius: 10)
-                            ]),
+                      SizedBox(
+                        width: 52,
+                        child: Text(
+                          gapStr,
+                          textAlign: TextAlign.right,
+                          style: AppTypography.monoSmall.copyWith(
+                            color: isPreSeason
+                                ? AppColors.textSecondary
+                                : i == 0
+                                    ? AppColors.racingGold
+                                    : AppColors.redFlag,
+                            fontSize: 10.5,
                           ),
-                          Text('PTS', style: GoogleFonts.titilliumWeb(fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.5, color: AppColors.racingGold)),
-                        ],
+                        ),
+                      ),
+                      SizedBox(
+                        width: 48,
+                        child: Text(
+                          d.points,
+                          textAlign: TextAlign.right,
+                          style: AppTypography.monoMedium.copyWith(
+                            fontSize: 14,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
                       ),
                     ],
-                  ), 
-                ), 
-              ], 
-            ), 
-          ), 
-        );
-      },
-      loading: () => const Center(child: CircularProgressIndicator(color: AppColors.f1Red)),
-      error: (_, __) => const SizedBox.shrink(),
-    );
-  }
-
-  Widget _buildSectionHeader(String subtitle, String title) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(subtitle, style: AppTypography.labelMedium.copyWith(letterSpacing: 2.0, color: AppColors.textSecondary)),
-        const SizedBox(height: 2),
-        Text(title, style: AppTypography.displayMedium.copyWith(fontSize: 28)),
-      ],
-    );
-  }
-
-  Widget _countdownUnit(String value, String label) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.04),
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: Colors.white.withOpacity(0.08)),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withOpacity(0.3), blurRadius: 3, offset: const Offset(0, 2))
+                  ),
+                );
+              }),
             ],
-          ),
-          child: Text(
-            value, 
-            style: GoogleFonts.orbitron(
-              fontSize: 18, 
-              fontWeight: FontWeight.w900, 
-              color: Colors.white,
-              shadows: [Shadow(color: AppColors.f1Red.withOpacity(0.8), blurRadius: 6)]
-            )
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label, 
-          style: GoogleFonts.titilliumWeb(fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.5, color: AppColors.f1Red)
-        ),
-      ],
-    );
-  }
-
-  Widget _countdownSeparator() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: Column(
-        children: [
-          Text(
-            ':', 
-            style: GoogleFonts.orbitron(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.f1Red.withOpacity(0.5))
-          ),
-          const SizedBox(height: 14),
-        ],
+          );
+        },
       ),
     );
   }
 
-  Widget _loadingCard({double height = 180}) {
-    return _SkeletonPulse(
-      child: Container(
-        height: height,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.backgroundCard,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.divider),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(height: 20, width: 100, decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(4))),
-            const SizedBox(height: 16),
-            Container(height: 32, width: 200, decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(4))),
-            const SizedBox(height: 16),
-            Expanded(child: Container(decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(8)))),
-          ],
-        ),
-      ),
-    );
-  }
-  Widget _errorCard(String msg, VoidCallback retry) {
+  TextStyle _tableHeaderStyle() => AppTypography.monoSmall.copyWith(
+        fontSize: 9.5,
+        color: AppColors.textTertiary,
+        letterSpacing: 0.8,
+      );
+
+  /// 3. Constructors Top 3 Progress Bars
+  Widget _buildConstructorsBars(AsyncValue<List<ConstructorStandingModel>> constructorsAsync) {
     return Container(
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppColors.backgroundCard,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.f1Red.withValues(alpha: 0.3)),
+        border: Border.all(color: AppColors.border, width: 1),
       ),
-      child: Column(
-        children: [
-          Text(msg, style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary)),
-          const SizedBox(height: 12),
-          ElevatedButton(
-            onPressed: retry,
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.f1Red),
-            child: const Text('RETRY'),
-          ),
-        ],
+      child: constructorsAsync.when(
+        loading: () => const SizedBox(
+          height: 120,
+          child: Center(child: CircularProgressIndicator(color: AppColors.f1Red, strokeWidth: 2)),
+        ),
+        error: (_, __) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text('CONSTRUCTORS UNAVAILABLE', style: AppTypography.monoSmall),
+        ),
+        data: (teams) {
+          if (teams.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.all(18),
+              child: Text('NO CONSTRUCTOR DATA YET', style: AppTypography.monoSmall),
+            );
+          }
+
+          final top3 = teams.take(3).toList();
+          final rawMax = parsePts(top3.first.points);
+          final isPreSeason = rawMax <= 0;
+          final maxPts = rawMax.clamp(1.0, double.infinity);
+
+          return Column(
+            children: top3.asMap().entries.map((entry) {
+              final i = entry.key;
+              final t = entry.value;
+              final pts = parsePts(t.points);
+              final ratio = isPreSeason ? 0.1 : (pts / maxPts).clamp(0.05, 1.0);
+              final teamColor = getF1TeamColor(
+                t.constructorId.isNotEmpty ? t.constructorId : t.name,
+              );
+              final barColor = isPreSeason
+                  ? teamColor
+                  : i == 0
+                      ? AppColors.racingGold
+                      : i == 1
+                          ? AppColors.f1Red
+                          : AppColors.textPrimary;
+
+              return Container(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                decoration: BoxDecoration(
+                  border: i < top3.length - 1
+                      ? const Border(bottom: BorderSide(color: AppColors.divider, width: 1))
+                      : null,
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          isPreSeason
+                              ? '—'
+                              : pad2(int.tryParse(t.position) ?? (i + 1)),
+                          style: AppTypography.monoMedium.copyWith(
+                            color: (!isPreSeason && i == 0)
+                                ? AppColors.racingGold
+                                : AppColors.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  t.name.toUpperCase(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.titleMedium.copyWith(fontSize: 13.5),
+                                ),
+                              ),
+                              if ((int.tryParse(t.wins) ?? 0) > 0) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${t.wins}W',
+                                  style: AppTypography.monoSmall.copyWith(
+                                    color: AppColors.textTertiary,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        Text(
+                          '${t.points} PTS',
+                          style: AppTypography.monoMedium.copyWith(fontSize: 12.5),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    LayoutBuilder(
+                      builder: (_, constraints) => Container(
+                        height: 5,
+                        width: constraints.maxWidth,
+                        color: AppColors.backgroundElevated,
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          height: 5,
+                          width: constraints.maxWidth * ratio,
+                          color: barColor,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          );
+        },
       ),
     );
   }
-}
 
-class _SkeletonPulse extends StatefulWidget {
-  final Widget child;
-  const _SkeletonPulse({required this.child});
+  /// 4. Latest Result Snapshot
+  Widget _buildLatestResultSection({
+    required AsyncValue<List<DriverStandingModel>> driverStandingsAsync,
+    required AsyncValue<List<MeetingModel>> meetingsAsync,
+  }) {
+    final completed = (meetingsAsync.value ?? [])
+        .where((m) =>
+            !m.meetingName.toLowerCase().contains('testing') &&
+            (m.dateEnd ?? m.dateStart)?.isBefore(_now) == true)
+        .toList();
+    final lastGp = completed.isNotEmpty ? completed.last : null;
+    final drivers = driverStandingsAsync.value ?? [];
 
-  @override
-  State<_SkeletonPulse> createState() => _SkeletonPulseState();
-}
-
-class _SkeletonPulseState extends State<_SkeletonPulse> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 1000))..repeat(reverse: true);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              'LATEST RESULT',
+              style: AppTypography.headlineMedium.copyWith(fontSize: 22),
+            ),
+            if (lastGp != null)
+              Text(
+                'R${pad2(completed.length)} // ${lastGp.countryName.toUpperCase()}',
+                style: AppTypography.monoSmall.copyWith(
+                  color: AppColors.textSecondary,
+                  fontSize: 10,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        GestureDetector(
+          onTap: () => ref.read(selectedTabProvider.notifier).setTab(3),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppColors.backgroundCard,
+              border: Border.all(color: AppColors.border, width: 1),
+            ),
+            child: drivers.length >= 3 && parsePts(drivers[0].points) > 0
+                ? Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'CHAMPIONSHIP LEADER',
+                                    style: AppTypography.monoSmall.copyWith(
+                                      color: AppColors.racingGold,
+                                      fontSize: 9.5,
+                                      letterSpacing: 0.7,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    '${drivers[0].givenName} ${drivers[0].familyName}'.toUpperCase(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.headlineSmall.copyWith(fontSize: 21),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  '${drivers[0].points} PTS',
+                                  style: AppTypography.monoMedium.copyWith(
+                                    color: AppColors.racingGold,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                Text(
+                                  '${drivers[0].wins}W • ${drivers[0].constructorName.toUpperCase()}',
+                                  style: AppTypography.monoSmall.copyWith(
+                                    fontSize: 9.5,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                        decoration: const BoxDecoration(
+                          color: AppColors.backgroundElevated,
+                          border: Border(top: BorderSide(color: AppColors.border, width: 1)),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'P2  ${drivers[1].familyName.toUpperCase()}  ${drivers[1].points}P',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.monoSmall.copyWith(fontSize: 10),
+                              ),
+                            ),
+                            Container(width: 1, height: 14, color: AppColors.border),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'P3  ${drivers[2].familyName.toUpperCase()}  ${drivers[2].points}P',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.monoSmall.copyWith(fontSize: 10),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                : Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${getActiveSeasonYear()} PRE-SEASON',
+                                style: AppTypography.monoSmall.copyWith(
+                                  color: AppColors.racingGold,
+                                  fontSize: 9.5,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                lastGp != null
+                                    ? '${lastGp.meetingName.toUpperCase()} — VIEW RESULTS'
+                                    : 'RESULTS UPDATE LIVE AFTER ROUND 1',
+                                style: AppTypography.monoSmall.copyWith(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right, color: AppColors.racingGold, size: 20),
+                      ],
+                    ),
+                  ),
+          ),
+        ),
+      ],
+    );
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  /// 5. Paddock Wire (Featured News Story + Secondary Story Cards)
+  Widget _buildPaddockWire(AsyncValue<List<NewsModel>> newsAsync) {
+    return newsAsync.when(
+      loading: () => const StitchSkeletonCard(height: 220),
+      error: (_, __) => GestureDetector(
+        onTap: () => ref.invalidate(newsProvider('all')),
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.backgroundCard,
+            border: Border.all(color: AppColors.border, width: 1),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Image.asset(
+                'assets/images/hero_f1.png',
+                height: 150,
+                width: double.infinity,
+                fit: BoxFit.cover,
+              ),
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'PADDOCK WIRE RECONNECTING — TAP TO RETRY',
+                        style: AppTypography.monoSmall.copyWith(color: AppColors.racingGold),
+                      ),
+                    ),
+                    const Icon(Icons.refresh, color: AppColors.racingGold, size: 18),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      data: (articles) {
+        if (articles.isEmpty) {
+          return Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppColors.backgroundCard,
+              border: Border.all(color: AppColors.border, width: 1),
+            ),
+            child: Text('NO PADDOCK STORIES YET', style: AppTypography.monoSmall),
+          );
+        }
 
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: Tween<double>(begin: 0.3, end: 1.0).animate(_controller),
-      child: widget.child,
+        final featured = articles.first;
+        final secondary = articles.skip(1).take(2).toList();
+
+        return Column(
+          children: [
+            // Featured story card (matches Stitch wet carbon F1 card)
+            GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => NewsDetailScreen(news: featured)),
+                );
+              },
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.backgroundCard,
+                  border: Border.all(color: AppColors.border, width: 1),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: const BoxDecoration(
+                        color: AppColors.backgroundElevated,
+                        border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            featured.category.toUpperCase(),
+                            style: AppTypography.monoSmall.copyWith(
+                              color: AppColors.racingGold,
+                              fontSize: 10,
+                            ),
+                          ),
+                          Text(
+                            timeago.format(featured.createdAt).toUpperCase(),
+                            style: AppTypography.monoSmall.copyWith(
+                              color: AppColors.textSecondary,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (featured.imageUrl != null && featured.imageUrl!.isNotEmpty)
+                      CachedNetworkImage(
+                        imageUrl: featured.imageUrl!,
+                        cacheManager: BoxBoxImageCache.mediaCache,
+                        height: 175,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        placeholder: (_, __) => Container(
+                          height: 175,
+                          color: AppColors.backgroundElevated,
+                          child: const Center(
+                            child: CircularProgressIndicator(color: AppColors.f1Red, strokeWidth: 2),
+                          ),
+                        ),
+                        errorWidget: (_, __, ___) => Image.asset(
+                          'assets/images/hero_f1.png',
+                          height: 175,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        ),
+                      )
+                    else
+                      Image.asset(
+                        'assets/images/hero_f1.png',
+                        height: 175,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            featured.title.toUpperCase(),
+                            style: AppTypography.headlineSmall.copyWith(
+                              fontSize: 20,
+                              height: 1.08,
+                            ),
+                          ),
+                          if (featured.summary.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              featured.summary,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.bodySmall.copyWith(
+                                color: AppColors.textSecondary,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Secondary story rows
+            ...secondary.map((article) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => NewsDetailScreen(news: article)),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.backgroundCard,
+                      border: Border.all(color: AppColors.border, width: 1),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${article.category} • ${timeago.format(article.createdAt)}'.toUpperCase(),
+                                style: AppTypography.monoSmall.copyWith(
+                                  color: AppColors.racingGold,
+                                  fontSize: 9.5,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                article.title.toUpperCase(),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTypography.titleMedium.copyWith(
+                                  fontSize: 13.5,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Icon(
+                          Icons.chevron_right,
+                          color: AppColors.textSecondary,
+                          size: 20,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
+        );
+      },
     );
   }
 }

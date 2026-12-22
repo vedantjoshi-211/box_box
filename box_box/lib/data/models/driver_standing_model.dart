@@ -41,4 +41,17 @@ class DriverStandingModel {
       permanentNumber: driver['permanentNumber'] as String? ?? '',
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'position': position,
+    'points': points,
+    'wins': wins,
+    'driverId': driverId,
+    'givenName': givenName,
+    'familyName': familyName,
+    'nationality': nationality,
+    'constructorId': constructorId,
+    'constructorName': constructorName,
+    'permanentNumber': permanentNumber,
+  };
 }

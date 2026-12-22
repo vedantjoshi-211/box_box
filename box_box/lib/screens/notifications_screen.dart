@@ -84,7 +84,7 @@ class NotificationsScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
                           color: AppColors.f1Red,
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.zero,
                         ),
                         child: Text(
                           '$unreadCount',
@@ -157,7 +157,7 @@ class NotificationsScreen extends ConsumerWidget {
               return Container(
                 decoration: BoxDecoration(
                   color: AppColors.backgroundCard,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.zero,
                   border: Border.all(
                     color: n.isRead ? AppColors.divider : AppColors.f1Red.withOpacity(0.4),
                     width: 1,
@@ -176,7 +176,7 @@ class NotificationsScreen extends ConsumerWidget {
                             color: isNews
                                 ? AppColors.f1Red.withOpacity(0.2)
                                 : Colors.white.withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(6),
+                            borderRadius: BorderRadius.zero,
                           ),
                           child: Icon(
                             isNews ? Icons.newspaper : Icons.notifications_active_outlined,
@@ -189,7 +189,7 @@ class NotificationsScreen extends ConsumerWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: isNews ? AppColors.f1Red.withOpacity(0.15) : AppColors.divider,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.zero,
                           ),
                           child: Text(
                             isNews ? 'NEWS ARTICLE' : 'NOTIFICATION',
@@ -247,7 +247,7 @@ class NotificationsScreen extends ConsumerWidget {
                               backgroundColor: AppColors.f1Red,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                               elevation: 2,
                             ),
                             icon: const Icon(Icons.menu_book, size: 15),
@@ -294,7 +294,7 @@ class NotificationsScreen extends ConsumerWidget {
                               foregroundColor: AppColors.textSecondary,
                               side: const BorderSide(color: AppColors.divider),
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
                             ),
                             icon: const Icon(Icons.check_circle_outline, size: 14, color: AppColors.textSecondary),
                             label: const Text(

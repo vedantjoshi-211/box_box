@@ -18,6 +18,8 @@ dependencies:
   firebase_core: ^4.12.1
   firebase_auth: ^6.5.6
   firebase_messaging: ^16.4.3
+  firebase_crashlytics: ^5.0.1
+  firebase_analytics: ^12.0.1
   google_sign_in: ^7.2.0
   flutter_riverpod: ^3.3.2
   dio: ^5.11.0
@@ -33,6 +35,16 @@ dependencies:
   google_mobile_ads: ^5.1.0
   in_app_update: ^4.2.3
   image: ^4.0.0
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  connectivity_plus: ^6.1.0
+  path_provider: ^2.1.4
+  drift: ^2.21.0
+  sqlite3_flutter_libs: ">=0.5.28 <0.6.0"
+  path: ^1.9.1
+  flutter_cache_manager: ^3.5.0
+  workmanager: ^0.10.10
+  crypto: ^3.0.8
 
 dev_dependencies:
   flutter_test:
@@ -40,19 +52,38 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.13.1
   flutter_native_splash: ^2.4.0
+  hive_generator: ^2.0.1
+  build_runner: ^2.4.11
+  drift_dev: ^2.21.2
 
 
-flutter_icons:
+flutter_launcher_icons:
   android: "ic_launcher"
   ios: true
-  image_path: "assets/images/icon.png"
+  remove_alpha_ios: true
+  image_path: "assets/images/icon_square.png"
+  adaptive_icon_background: "#0A0A0B"
+  adaptive_icon_foreground: "assets/images/icon_foreground.png"
+  web:
+    generate: true
+    image_path: "assets/images/icon_square.png"
+    background_color: "#0A0A0B"
+    theme_color: "#E10600"
+  windows:
+    generate: true
+    image_path: "assets/images/icon_square.png"
+    icon_size: 48
+  macos:
+    generate: true
+    image_path: "assets/images/icon_square.png"
 
 flutter_native_splash:
-  color: "#000000"
-  image: assets/images/logo.png
+  color: "#0A0A0B"
+  image: assets/images/icon_foreground.png
   android_12:
-    color: "#000000"
-    image: assets/images/logo_splash.png
+    color: "#0A0A0B"
+    icon_background_color: "#0A0A0B"
+    image: assets/images/icon_foreground.png
 
 flutter:
   uses-material-design: true

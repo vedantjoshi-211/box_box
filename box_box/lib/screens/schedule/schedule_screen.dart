@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/sync/sync_manager.dart';
 import '../../core/utils/time_utils.dart';
 import '../../data/models/meeting_model.dart';
-import '../../providers/meeting_provider.dart';
-import '../../providers/session_provider.dart';
 import '../../data/models/session_model.dart';
+import '../../providers/meeting_provider.dart';
+import '../../providers/navigation_provider.dart';
+import '../../providers/session_provider.dart';
 import '../../providers/timezone_provider.dart';
-import '../../core/utils/app_utils.dart';
+import '../../widgets/common/offline_banner.dart';
+import '../../widgets/common/skeleton_loader.dart';
+import '../../widgets/common/stitch_primitives.dart';
+import '../circuit/circuit_map_viewer_screen.dart';
 
 class ScheduleScreen extends ConsumerStatefulWidget {
   const ScheduleScreen({super.key});
@@ -17,489 +22,679 @@ class ScheduleScreen extends ConsumerStatefulWidget {
 }
 
 class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
-  final GlobalKey _nextRaceKey = GlobalKey();
-  bool _hasScrolled = false;
+  final Set<int> _expandedKeys = <int>{};
+  final ScrollController _scrollController = ScrollController();
+  final Map<int, GlobalKey> _cardKeys = {};
+  bool _initialAutoScrollDone = false;
 
-  void _scrollToNextRace() {
-    if (_hasScrolled || _nextRaceKey.currentContext == null) return;
-    _hasScrolled = true;
-    Scrollable.ensureVisible(
-      _nextRaceKey.currentContext!,
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.easeInOut,
-      alignment: 0.1, // Leave a little margin at top
-    );
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _toggleMeeting(int meetingKey) {
+    setState(() {
+      if (_expandedKeys.contains(meetingKey)) {
+        _expandedKeys.remove(meetingKey);
+      } else {
+        _expandedKeys.add(meetingKey);
+      }
+    });
+  }
+
+  /// Smoothly scrolls the Calendar straight to the target race card.
+  /// Because all ~24 cards are mounted in a Column inside SingleChildScrollView,
+  /// every card's GlobalKey context is guaranteed to exist.
+  void _scrollToMeeting(int meetingKey, {bool expand = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (expand) {
+        setState(() => _expandedKeys.add(meetingKey));
+      }
+      // Wait one extra frame if expansion changed card layout
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final ctx = _cardKeys[meetingKey]?.currentContext;
+        if (ctx != null) {
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOutCubic,
+            alignment: 0.05,
+          );
+        }
+      });
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToNextRace());
-
     final meetingsAsync = ref.watch(meetingsProvider);
     final nextMeetingAsync = ref.watch(nextMeetingProvider);
     final allSessionsAsync = ref.watch(allSessionsProvider);
     final timezone = ref.watch(timezoneProvider);
+    final activeYear = getActiveSeasonYear();
+    final now = getAppNow();
+
+    // Auto-scroll straight to the upcoming race every time the user switches to Calendar tab
+    ref.listen<int>(selectedTabProvider, (prev, next) {
+      if (next == 1 && prev != 1) {
+        final focused = ref.read(calendarFocusMeetingProvider);
+        final target = focused ?? ref.read(nextMeetingProvider).value?.meetingKey;
+        if (target != null) {
+          _scrollToMeeting(target, expand: focused != null);
+          if (focused != null) {
+            ref.read(calendarFocusMeetingProvider.notifier).focus(null);
+          }
+        }
+      }
+    });
+
+    // Also handle focus requests fired directly from Home's "OPEN WEEKEND HUB" button
+    ref.listen<int?>(calendarFocusMeetingProvider, (_, focusedKey) {
+      if (focusedKey != null) {
+        _scrollToMeeting(focusedKey, expand: true);
+        ref.read(calendarFocusMeetingProvider.notifier).focus(null);
+      }
+    });
+
+    // On first data load, scroll straight to the upcoming race card
+    final nextMeetingVal = nextMeetingAsync.value;
+    if (!_initialAutoScrollDone && nextMeetingVal != null) {
+      _initialAutoScrollDone = true;
+      final focused = ref.read(calendarFocusMeetingProvider);
+      _scrollToMeeting(
+        focused ?? nextMeetingVal.meetingKey,
+        expand: focused != null,
+      );
+      if (focused != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            ref.read(calendarFocusMeetingProvider.notifier).focus(null);
+          }
+        });
+      }
+    }
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundPrimary,
+      backgroundColor: const Color(0xFF070709),
       body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            // Sharp high-contrast top bar
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: const BoxDecoration(
+                color: Colors.black,
+                border: Border(
+                  bottom: BorderSide(color: AppColors.border, width: 2),
+                ),
+              ),
+              child: Row(
                 children: [
-                  Text(
-                    '${getAppNow().year} CHAMPIONSHIP',
-                    style: AppTypography.labelMedium.copyWith(
-                      letterSpacing: 2.0,
-                      color: AppColors.textSecondary,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$activeYear FULL SCHEDULE',
+                          style: AppTypography.monoSmall.copyWith(
+                            color: AppColors.racingGold,
+                            fontSize: 10.5,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'SEASON CALENDAR',
+                          style: AppTypography.displayMedium.copyWith(
+                            fontSize: 32,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'SEASON CALENDAR',
-                    style: AppTypography.displayMedium.copyWith(fontSize: 32),
-                  ),
-                  const SizedBox(height: 6),
                   meetingsAsync.when(
-                    data: (allMeetings) {
-                      final raceMeetings = allMeetings.where((m) => !m.meetingName.toLowerCase().contains('testing')).toList();
-                      final now = getAppNow();
-                      final completed =
-                          raceMeetings.where((m) => m.dateStart != null && m.dateStart!.isBefore(now)).length;
-                      return Text(
-                        '24 ROUNDS · $completed COMPLETED',
-                        style: AppTypography.labelSmall.copyWith(
-                          color: AppColors.textSecondary,
-                          letterSpacing: 1.5,
-                        ),
+                    data: (all) {
+                      final races = all
+                          .where((m) => !m.meetingName.toLowerCase().contains('testing'))
+                          .toList();
+                      final completed = races
+                          .where((m) => (m.dateEnd ?? m.dateStart)?.isBefore(now) == true)
+                          .length;
+                      return StitchBadge(
+                        label: '$completed/${races.length} DONE',
+                        borderColor: AppColors.borderHighlight,
+                        textColor: Colors.white,
+                        backgroundColor: AppColors.backgroundCard,
                       );
                     },
-                    loading: () => Text(
-                      'Loading...',
-                      style: AppTypography.labelSmall.copyWith(color: AppColors.textTertiary),
+                    loading: () => const StitchBadge(label: 'LOADING'),
+                    error: (_, __) => const StitchBadge(
+                      label: 'OFFLINE',
+                      borderColor: AppColors.f1Red,
                     ),
-                    error: (_, __) => const SizedBox(),
+                  ),
+                  const SizedBox(width: 8),
+                  StitchIconButton(
+                    icon: Icons.refresh,
+                    tooltip: 'Refresh Calendar',
+                    onTap: () {
+                      SyncManager.instance.syncAll(force: true, reason: 'calendar_btn');
+                    },
                   ),
                 ],
               ),
             ),
 
-            const SizedBox(height: 16),
+            const OfflineBanner(),
 
-            // Race timeline
+            // Clear interaction hint bar
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: const BoxDecoration(
+                color: Color(0xFF101013),
+                border: Border(
+                  bottom: BorderSide(color: AppColors.divider, width: 1),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.touch_app_outlined,
+                    size: 14,
+                    color: AppColors.racingGold,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'TAP CARD FOR SCHEDULE • TAP MAP FOR FULLSCREEN ZOOM',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTypography.monoSmall.copyWith(
+                        color: const Color(0xFFD0CEC9),
+                        fontSize: 9.2,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // All Rounds List (SingleChildScrollView + Column guarantees exact auto-scroll to any round!)
             Expanded(
               child: meetingsAsync.when(
-                data: (allMeetings) {
-                  final raceMeetings = allMeetings.where((m) => !m.meetingName.toLowerCase().contains('testing')).toList();
-                  return allSessionsAsync.when(
-                    data: (allSessions) {
-                      return _buildTimeline(raceMeetings, allSessions, nextMeetingAsync.when(data: (m) => m, loading: () => null, error: (_, __) => null), timezone);
-                    },
-                    loading: () => _buildTimeline(raceMeetings, [], nextMeetingAsync.when(data: (m) => m, loading: () => null, error: (_, __) => null), timezone),
-                    error: (_, __) => _buildTimeline(raceMeetings, [], nextMeetingAsync.when(data: (m) => m, loading: () => null, error: (_, __) => null), timezone),
-                  );
-                },
-                loading: () => const Center(
-                  child: CircularProgressIndicator(color: AppColors.f1Red),
+                loading: () => ListView.separated(
+                  padding: const EdgeInsets.all(14),
+                  itemCount: 4,
+                  separatorBuilder: (_, __) => const SizedBox(height: 14),
+                  itemBuilder: (_, __) => const StitchSkeletonCard(height: 120),
                 ),
                 error: (error, _) => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.error_outline, color: AppColors.f1Red, size: 40),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Failed to load schedule',
-                        style: AppTypography.headlineSmall.copyWith(color: AppColors.textPrimary),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.error_outline, color: AppColors.f1Red, size: 40),
+                        const SizedBox(height: 12),
+                        Text(
+                          'FAILED TO LOAD CALENDAR',
+                          style: AppTypography.headlineSmall.copyWith(color: Colors.white),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          error.toString(),
+                          textAlign: TextAlign.center,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTypography.bodySmall.copyWith(
+                            color: const Color(0xFFC5C3BE),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () {
+                            _initialAutoScrollDone = false;
+                            ref.invalidate(meetingsProvider);
+                            ref.invalidate(allSessionsProvider);
+                          },
+                          child: const Text('RETRY'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                data: (allMeetings) {
+                  final raceMeetings = allMeetings
+                      .where((m) => !m.meetingName.toLowerCase().contains('testing'))
+                      .toList();
+                  final nextMeeting = nextMeetingAsync.value;
+                  final allSessions = allSessionsAsync.value ?? [];
+
+                  if (raceMeetings.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'NO GRAND PRIX ROUNDS AVAILABLE',
+                        style: AppTypography.monoSmall.copyWith(color: Colors.white),
                       ),
-                      const SizedBox(height: 8),
-                      ElevatedButton(
-                        onPressed: () => ref.refresh(meetingsProvider),
-                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.f1Red),
-                        child: const Text('RETRY'),
+                    );
+                  }
+
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      await SyncManager.instance.syncAll(
+                        force: true,
+                        reason: 'calendar_pull_refresh',
+                      );
+                    },
+                    color: AppColors.f1Red,
+                    backgroundColor: AppColors.backgroundCard,
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
+                      child: Column(
+                        children: List.generate(raceMeetings.length, (index) {
+                          final meeting = raceMeetings[index];
+                          _cardKeys.putIfAbsent(meeting.meetingKey, GlobalKey.new);
+
+                          final isNext = nextMeeting?.meetingKey == meeting.meetingKey;
+                          final end = meeting.dateEnd ?? meeting.dateStart;
+                          final isDone = end != null && end.isBefore(now) && !isNext;
+                          final sessions = allSessions
+                              .where((s) => s.meetingKey == meeting.meetingKey)
+                              .toList()
+                            ..sort((a, b) => (a.dateStart ?? DateTime(0))
+                                .compareTo(b.dateStart ?? DateTime(0)));
+
+                          return Padding(
+                            padding: EdgeInsets.only(
+                              bottom: index < raceMeetings.length - 1 ? 14 : 0,
+                            ),
+                            child: KeyedSubtree(
+                              key: _cardKeys[meeting.meetingKey],
+                              child: _buildRaceCard(
+                                meeting: meeting,
+                                roundNum: index + 1,
+                                isNext: isNext,
+                                isDone: isDone,
+                                isExpanded: _expandedKeys.contains(meeting.meetingKey),
+                                sessions: sessions,
+                                timezone: timezone,
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRaceCard({
+    required MeetingModel meeting,
+    required int roundNum,
+    required bool isNext,
+    required bool isDone,
+    required bool isExpanded,
+    required List<SessionModel> sessions,
+    required AppTimezone timezone,
+  }) {
+    String dateRange = 'TBD';
+    if (meeting.dateStart != null && meeting.dateEnd != null) {
+      dateRange =
+          '${formatDateTimeInZone(meeting.dateStart!, timezone, 'MMM dd')} – ${formatDateTimeInZone(meeting.dateEnd!, timezone, 'dd')}';
+    } else if (meeting.dateStart != null) {
+      dateRange = formatDateTimeInZone(meeting.dateStart!, timezone, 'MMM dd');
+    }
+
+    final borderColor = isNext
+        ? AppColors.f1Red
+        : isExpanded
+            ? AppColors.racingGold
+            : const Color(0xFF3E3D44);
+
+    final tzLabel =
+        timezone == AppTimezone.local ? 'LOCAL' : timezone.name.toUpperCase();
+
+    final circuitSeed =
+        '${meeting.circuitShortName} ${meeting.location} ${meeting.meetingName} ${meeting.countryName}';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isNext ? const Color(0xFF1A1415) : const Color(0xFF17171B),
+        border: Border.all(
+          color: borderColor,
+          width: isNext || isExpanded ? 2 : 1.2,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => _toggleMeeting(meeting.meetingKey),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Top telemetry bar
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isNext
+                        ? AppColors.f1Red.withValues(alpha: 0.22)
+                        : const Color(0xFF232329),
+                    border: const Border(
+                      bottom: BorderSide(color: Color(0xFF35343B), width: 1),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            color: isNext ? AppColors.f1Red : Colors.black,
+                            child: Text(
+                              'ROUND ${pad2(roundNum)}',
+                              style: AppTypography.monoSmall.copyWith(
+                                color: Colors.white,
+                                fontSize: 10,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (isNext)
+                            const StitchBadge(
+                              label: 'NEXT GP',
+                              borderColor: AppColors.f1Red,
+                              dotColor: AppColors.f1Red,
+                              textColor: Colors.white,
+                            )
+                          else if (isDone)
+                            const StitchBadge(
+                              label: 'FINISHED',
+                              borderColor: Color(0xFF5A5960),
+                              textColor: Color(0xFFD6D4CF),
+                            )
+                          else
+                            const StitchBadge(
+                              label: 'UPCOMING',
+                              borderColor: Color(0xFF4A4952),
+                              textColor: Color(0xFFE8E6E1),
+                            ),
+                        ],
+                      ),
+                      Text(
+                        '${countryFlagEmoji(meeting.countryCode)} ${dateRange.toUpperCase()}',
+                        style: AppTypography.monoSmall.copyWith(
+                          color: AppColors.racingGold,
+                          fontSize: 10.5,
+                        ),
                       ),
                     ],
                   ),
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  Widget _buildTimeline(
-    List<MeetingModel> meetings,
-    List<SessionModel> allSessions,
-    MeetingModel? nextMeeting,
-    AppTimezone timezone,
-  ) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-      child: Column(
-        children: List.generate(meetings.length, (index) {
-          final m = meetings[index];
-          final isNext = nextMeeting?.meetingKey == m.meetingKey;
-          final now = getAppNow();
-          final isCompleted = m.dateEnd != null 
-              ? m.dateEnd!.isBefore(now)
-              : (m.dateStart != null && m.dateStart!.isBefore(now));
-
-          // Sessions for this meeting
-          final meetingSessions = allSessions
-              .where((s) => s.meetingKey == m.meetingKey)
-              .toList()
-            ..sort((a, b) =>
-                (a.dateStart ?? DateTime(0)).compareTo(b.dateStart ?? DateTime(0)));
-
-          final hasSprint = meetingSessions.any((s) => s.sessionName.toLowerCase().contains('sprint'));
-
-          final item = _buildTimelineItem(
-            meeting: m,
-            round: index + 1,
-            isCompleted: isCompleted,
-            isNext: isNext,
-            hasSprint: hasSprint,
-            sessions: meetingSessions,
-            timezone: timezone,
-          );
-
-          if (isNext) {
-            return Container(key: _nextRaceKey, child: item);
-          }
-          return item;
-        }),
-      ),
-    );
-  }
-
-  Widget _buildTimelineItem({
-    required MeetingModel meeting,
-    required int round,
-    required bool isCompleted,
-    required bool isNext,
-    required bool hasSprint,
-    required List<SessionModel> sessions,
-    required AppTimezone timezone,
-  }) {
-    final Color accentColor = isNext
-        ? AppColors.f1Red
-        : isCompleted
-            ? AppColors.textTertiary
-            : AppColors.textSecondary;
-
-    // Get race session date for display
-    final raceSession = sessions.lastWhere(
-      (s) => s.sessionName == 'Race',
-      orElse: () => sessions.isNotEmpty ? sessions.last : SessionModel(
-        sessionKey: 0, meetingKey: 0, sessionName: '', sessionType: '',
-        location: '', countryName: '', countryCode: '', circuitShortName: '', year: getAppNow().year,
-      ),
-    );
-
-    final raceDateStr = raceSession.dateStart != null
-        ? formatDateTimeInZone(raceSession.dateStart!, timezone, 'd MMM')
-        : (meeting.dateStart != null ? formatDateTimeInZone(meeting.dateStart!, timezone, 'd MMM') : '—');
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 0),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Timeline column
-            SizedBox(
-              width: 40,
-              child: Column(
-                children: [
-                  // Dot
-                  if (isCompleted)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 15),
-                      child: Icon(Icons.check_circle, color: Color(0xFF52E252), size: 18),
-                    )
-                  else
-                    Container(
-                      width: 12,
-                      height: 12,
-                      margin: const EdgeInsets.only(top: 18),
-                      decoration: BoxDecoration(
-                        color: isNext ? AppColors.f1Red : AppColors.divider,
-                        shape: BoxShape.circle,
-                        border: isNext
-                            ? Border.all(color: AppColors.f1RedLight, width: 2)
-                            : null,
-                        boxShadow: isNext ? [BoxShadow(color: AppColors.f1Red.withValues(alpha: 0.5), blurRadius: 8)] : null,
-                      ),
-                    ),
-                  // Line
-                  Expanded(
-                    child: Container(
-                      width: 1,
-                      color: AppColors.divider,
-                      margin: const EdgeInsets.symmetric(vertical: 2),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Content
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(left: 12, bottom: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 12),
-                    // Round badge + flag
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: accentColor.withValues(alpha: 0.15),
-                            border: Border.all(color: accentColor.withValues(alpha: 0.4)),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            'R${round.toString().padLeft(2, '0')}',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: accentColor,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          AppUtils.getFlagEmoji(meeting.countryCode),
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                        if (hasSprint) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppColors.racingGold.withValues(alpha: 0.15),
-                              border: Border.all(color: AppColors.racingGold.withValues(alpha: 0.4)),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              'SPRINT',
-                              style: AppTypography.labelSmall.copyWith(
-                                color: AppColors.racingGold,
-                                fontSize: 9,
+                // Race title + high-contrast location + TAPPABLE FULLSCREEN circuit map
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              meeting.meetingName.toUpperCase(),
+                              style: AppTypography.headlineSmall.copyWith(
+                                fontSize: 25,
+                                color: Colors.white,
+                                height: 1.0,
                               ),
                             ),
+                            const SizedBox(height: 6),
+                            Text(
+                              meeting.circuitShortName.isNotEmpty
+                                  ? meeting.circuitShortName.toUpperCase()
+                                  : meeting.countryName.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.titleSmall.copyWith(
+                                fontSize: 11.5,
+                                color: const Color(0xFFE0DDD6),
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '${meeting.location}, ${meeting.countryName}'.toUpperCase(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.monoSmall.copyWith(
+                                fontSize: 9.5,
+                                color: const Color(0xFFAFAEB5),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      // Tappable real F1 circuit map → opens high-res zoomable viewer!
+                      GestureDetector(
+                        onTap: () {
+                          CircuitMapViewerScreen.open(
+                            context,
+                            seed: circuitSeed,
+                            title: meeting.meetingName,
+                            subtitle: meeting.circuitShortName.isNotEmpty
+                                ? '${meeting.circuitShortName} • ${meeting.location}, ${meeting.countryName}'
+                                : '${meeting.location}, ${meeting.countryName}',
+                            badgeLabel: 'ROUND ${pad2(roundNum)}',
+                            dateLabel: dateRange,
+                            countryCode: meeting.countryCode,
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0B0B0D),
+                            border: Border.all(
+                              color: isNext
+                                  ? AppColors.f1Red.withValues(alpha: 0.75)
+                                  : const Color(0xFF42414A),
+                              width: 1,
+                            ),
                           ),
-                        ],
-                        if (isNext) ...[
+                          child: Stack(
+                            children: [
+                              CircuitVectorMark(
+                                seed: circuitSeed,
+                                width: 96,
+                                height: 62,
+                                strokeColor: Colors.white,
+                              ),
+                              const Positioned(
+                                right: 0,
+                                bottom: 0,
+                                child: Icon(
+                                  Icons.open_in_full,
+                                  size: 11.5,
+                                  color: AppColors.racingGold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Unmistakable expandable trigger footer bar
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: isExpanded
+                        ? AppColors.racingGold.withValues(alpha: 0.14)
+                        : const Color(0xFF1E1E24),
+                    border: const Border(
+                      top: BorderSide(color: Color(0xFF313038), width: 1),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.schedule,
+                            size: 14,
+                            color: isExpanded
+                                ? AppColors.racingGold
+                                : const Color(0xFFD8D6D1),
+                          ),
                           const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                            decoration: BoxDecoration(color: AppColors.f1Red),
-                            child: Text(
-                              'NEXT',
-                              style: AppTypography.liveLabel.copyWith(fontSize: 9),
+                          Text(
+                            isExpanded
+                                ? 'HIDE WEEKEND SCHEDULE'
+                                : 'VIEW WEEKEND SCHEDULE (${sessions.isEmpty ? 0 : sessions.length} SESSIONS)',
+                            style: AppTypography.monoSmall.copyWith(
+                              color: isExpanded ? AppColors.racingGold : Colors.white,
+                              fontSize: 10,
+                              letterSpacing: 0.5,
                             ),
                           ),
                         ],
-                        const Spacer(),
-                        Text(
-                          raceDateStr,
-                          style: AppTypography.labelSmall.copyWith(color: accentColor),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 6),
-                    Text(
-                      meeting.meetingName,
-                      style: AppTypography.headlineSmall.copyWith(
-                        color: isCompleted ? AppColors.textSecondary : AppColors.textPrimary,
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: [
-                        const Icon(Icons.location_on, size: 12, color: AppColors.textTertiary),
-                        const SizedBox(width: 4),
-                        Text(
-                          '${meeting.circuitShortName} · ${meeting.location}',
-                          style: AppTypography.bodySmall.copyWith(color: AppColors.textTertiary),
-                        ),
-                      ],
-                    ),
-
-                    // Session rows (if available)
-                    if (sessions.isNotEmpty)
-                      _ExpandableSessionsList(
-                        sessions: sessions,
-                        timezone: timezone,
-                        initiallyExpanded: isNext,
+                      Icon(
+                        isExpanded
+                            ? Icons.keyboard_arrow_up
+                            : Icons.keyboard_arrow_down,
+                        color: isExpanded ? AppColors.racingGold : Colors.white,
+                        size: 20,
                       ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSessionRow(SessionModel session, AppTimezone timezone) {
-    final dateStr = session.dateStart != null
-        ? '${formatDateTimeInZone(session.dateStart!, timezone, 'EEE, d MMM · HH:mm')} ${timezone.displayName}'
-        : '—';
-
-    final Color statusColor = session.isLive
-        ? AppColors.f1Red
-        : session.isCompleted
-            ? AppColors.textTertiary
-            : AppColors.textSecondary;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 4),
-      child: Row(
-        children: [
-          Container(width: 3, height: 3, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 80,
-            child: Text(
-              session.sessionName.toUpperCase(),
-              style: AppTypography.labelSmall.copyWith(color: statusColor, fontSize: 10),
-            ),
-          ),
-          Text(
-            dateStr,
-            style: AppTypography.labelSmall.copyWith(color: AppColors.textTertiary, fontSize: 10),
-          ),
-          if (session.isLive) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-              color: AppColors.f1Red,
-              child: Text('LIVE', style: AppTypography.liveLabel.copyWith(fontSize: 8)),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _ExpandableSessionsList extends StatefulWidget {
-  final List<SessionModel> sessions;
-  final AppTimezone timezone;
-  final bool initiallyExpanded;
-
-  const _ExpandableSessionsList({
-    required this.sessions,
-    required this.timezone,
-    required this.initiallyExpanded,
-  });
-
-  @override
-  State<_ExpandableSessionsList> createState() => _ExpandableSessionsListState();
-}
-
-class _ExpandableSessionsListState extends State<_ExpandableSessionsList> {
-  late bool _isExpanded;
-
-  @override
-  void initState() {
-    super.initState();
-    _isExpanded = widget.initiallyExpanded;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (widget.sessions.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 6),
-        InkWell(
-          onTap: () {
-            setState(() {
-              _isExpanded = !_isExpanded;
-            });
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  _isExpanded ? 'HIDE SESSIONS' : 'VIEW SESSIONS',
-                  style: AppTypography.labelSmall.copyWith(color: AppColors.textSecondary, letterSpacing: 1.0),
-                ),
-                const SizedBox(width: 4),
-                Icon(
-                  _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                  color: AppColors.textSecondary,
-                  size: 16,
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-        if (_isExpanded) ...[
-          const SizedBox(height: 4),
-          ...widget.sessions.map((s) => _buildSessionRowLocal(s, widget.timezone)),
-        ],
-      ],
-    );
-  }
 
-  Widget _buildSessionRowLocal(SessionModel session, AppTimezone timezone) {
-    final dateStr = session.dateStart != null
-        ? '${formatDateTimeInZone(session.dateStart!, timezone, 'EEE, d MMM · HH:mm')} ${timezone.displayName}'
-        : '—';
-
-    final Color statusColor = session.isLive
-        ? AppColors.f1Red
-        : session.isCompleted
-            ? AppColors.textTertiary
-            : AppColors.textSecondary;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 4),
-      child: Row(
-        children: [
-          Container(width: 3, height: 3, decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle)),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 80,
-            child: Text(
-              session.sessionName.toUpperCase(),
-              style: AppTypography.labelSmall.copyWith(color: statusColor, fontSize: 10),
-            ),
-          ),
-          Text(
-            dateStr,
-            style: AppTypography.labelSmall.copyWith(color: AppColors.textTertiary, fontSize: 10),
-          ),
-          if (session.isLive) ...[
-            const SizedBox(width: 6),
+          // Expanded full weekend schedule
+          if (isExpanded)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-              color: AppColors.f1Red,
-              child: Text('LIVE', style: AppTypography.liveLabel.copyWith(fontSize: 8)),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+              decoration: const BoxDecoration(
+                color: Color(0xFF0D0D10),
+                border: Border(
+                  top: BorderSide(color: Color(0xFF313038), width: 1),
+                ),
+              ),
+              child: sessions.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'SESSION TIMES WILL BE PUBLISHED SOON',
+                        style: AppTypography.monoSmall.copyWith(
+                          color: const Color(0xFFD0CEC9),
+                          fontSize: 10,
+                        ),
+                      ),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'FULL WEEKEND TIMETABLE',
+                              style: AppTypography.labelSmall.copyWith(
+                                color: Colors.white,
+                                fontSize: 10,
+                              ),
+                            ),
+                            Text(
+                              'TIME ($tzLabel)',
+                              style: AppTypography.monoSmall.copyWith(
+                                color: AppColors.racingGold,
+                                fontSize: 9.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        ...sessions.map((s) {
+                          final isRace = s.sessionName.toLowerCase() == 'race';
+                          final isQuali =
+                              s.sessionName.toLowerCase().contains('qualifying');
+                          final timeStr = s.dateStart != null
+                              ? formatDateTimeInZone(
+                                      s.dateStart!, timezone, 'EEE dd MMM • HH:mm')
+                                  .toUpperCase()
+                              : 'TBD';
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isRace
+                                  ? AppColors.f1Red.withValues(alpha: 0.14)
+                                  : const Color(0xFF17171B),
+                              border: Border.all(
+                                color: isRace
+                                    ? AppColors.f1Red
+                                    : const Color(0xFF33323A),
+                                width: isRace ? 1.5 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  s.sessionName.toUpperCase(),
+                                  style: AppTypography.titleSmall.copyWith(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                Text(
+                                  timeStr,
+                                  style: AppTypography.monoSmall.copyWith(
+                                    color: (isRace || isQuali)
+                                        ? AppColors.racingGold
+                                        : const Color(0xFFE4E2DD),
+                                    fontSize: 10.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
             ),
-          ],
         ],
       ),
     );
   }
 }
-

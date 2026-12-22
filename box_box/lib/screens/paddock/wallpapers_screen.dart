@@ -43,7 +43,7 @@ class WallpapersScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
             decoration: BoxDecoration(
               color: AppColors.backgroundCard,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.zero,
               border: Border.all(color: AppColors.borderHighlight, width: 1.5),
             ),
             child: Column(
