@@ -18,16 +18,13 @@ class WallpapersScreen extends ConsumerStatefulWidget {
 
 class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
   String _selectedCategory = 'All';
-  String _selectedDevice = 'all'; // 'all' | 'mobile' | 'pc'
+  String _selectedDevice = 'mobile'; // 'mobile' | 'pc'
 
   List<WallpaperModel> _filterByDevice(List<WallpaperModel> items) {
-    if (_selectedDevice == 'mobile') {
-      return items.where((w) => !w.isPc).toList();
-    }
     if (_selectedDevice == 'pc') {
       return items.where((w) => w.isPc).toList();
     }
-    return items;
+    return items.where((w) => !w.isPc).toList();
   }
 
   List<WallpaperModel> _sortByNewest(List<WallpaperModel> items) {
@@ -94,7 +91,7 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
 
             const OfflineBanner(),
 
-            // Device filter bar (ALL / MOBILE / PC)
+            // Device filter bar (MOBILE / PC)
             Container(
               padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
               decoration: const BoxDecoration(
@@ -106,19 +103,12 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
               child: Row(
                 children: [
                   _DeviceTab(
-                    label: 'ALL',
-                    icon: Icons.grid_view_rounded,
-                    selected: _selectedDevice == 'all',
-                    onTap: () => setState(() => _selectedDevice = 'all'),
-                  ),
-                  const SizedBox(width: 6),
-                  _DeviceTab(
                     label: 'MOBILE',
                     icon: Icons.smartphone_rounded,
                     selected: _selectedDevice == 'mobile',
                     onTap: () => setState(() => _selectedDevice = 'mobile'),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   _DeviceTab(
                     label: 'PC / DESKTOP',
                     icon: Icons.desktop_windows_rounded,
@@ -203,87 +193,22 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
                       return _buildEmptyState();
                     }
 
-                    final showNewestStrip =
-                        _selectedCategory == 'All' && newestItems.isNotEmpty;
                     final isPcView = _selectedDevice == 'pc';
 
-                    return CustomScrollView(
+                    return GridView.builder(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      slivers: [
-                        if (showNewestStrip) ...[
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-                              child: StitchSectionHeader(
-                                title: 'Newest Drops',
-                                actionLabel: 'View All →',
-                                onActionTap: () =>
-                                    setState(() => _selectedCategory = 'Newest'),
-                              ),
-                            ),
-                          ),
-                          SliverToBoxAdapter(
-                            child: SizedBox(
-                              height: isPcView ? 150 : 210,
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                padding: const EdgeInsets.symmetric(horizontal: 14),
-                                itemCount: newestItems.length > 10
-                                    ? 10
-                                    : newestItems.length,
-                                separatorBuilder: (_, __) =>
-                                    const SizedBox(width: 10),
-                                itemBuilder: (_, idx) {
-                                  final w = newestItems[idx];
-                                  return SizedBox(
-                                    width: w.isPc ? 240 : 122,
-                                    child: _WallpaperTile(
-                                      wallpaper: w,
-                                      onTap: () => _openPreview(w),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(14, 18, 14, 8),
-                              child: StitchSectionHeader(
-                                title: isPcView
-                                    ? 'All PC Wallpapers'
-                                    : _selectedDevice == 'mobile'
-                                        ? 'All Mobile Wallpapers'
-                                        : 'All Wallpapers',
-                              ),
-                            ),
-                          ),
-                        ],
-                        SliverPadding(
-                          padding: EdgeInsets.fromLTRB(
-                            14,
-                            showNewestStrip ? 2 : 14,
-                            14,
-                            28,
-                          ),
-                          sliver: SliverGrid(
-                            gridDelegate:
-                                SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: isPcView ? 1 : 2,
-                              crossAxisSpacing: 10,
-                              mainAxisSpacing: 10,
-                              childAspectRatio: isPcView ? 16 / 9 : 0.62,
-                            ),
-                            delegate: SliverChildBuilderDelegate(
-                              (_, idx) => _WallpaperTile(
-                                wallpaper: filtered[idx],
-                                onTap: () => _openPreview(filtered[idx]),
-                              ),
-                              childCount: filtered.length,
-                            ),
-                          ),
-                        ),
-                      ],
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: isPcView ? 1 : 2,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                        childAspectRatio: isPcView ? 16 / 9 : 0.62,
+                      ),
+                      itemCount: filtered.length,
+                      itemBuilder: (_, idx) => _WallpaperTile(
+                        wallpaper: filtered[idx],
+                        onTap: () => _openPreview(filtered[idx]),
+                      ),
                     );
                   },
                 ),
