@@ -2,6 +2,112 @@ const ScheduledNotification = require('../models/ScheduledNotification');
 
 const OPENF1_BASE = 'https://api.openf1.org/v1';
 
+// Maps OpenF1 3-letter country codes (plus ISO-2 / fallback) to flag emojis
+const COUNTRY_CODE_TO_FLAG = {
+  BRN: '🇧🇭', BH: '🇧🇭',
+  KSA: '🇸🇦', SA: '🇸🇦',
+  AUS: '🇦🇺', AU: '🇦🇺',
+  JPN: '🇯🇵', JP: '🇯🇵',
+  CHN: '🇨🇳', CN: '🇨🇳',
+  USA: '🇺🇸', US: '🇺🇸',
+  CAN: '🇨🇦', CA: '🇨🇦',
+  MON: '🇲🇨', MC: '🇲🇨',
+  POR: '🇵🇹', PT: '🇵🇹',
+  GBR: '🇬🇧', GB: '🇬🇧',
+  AUT: '🇦🇹', AT: '🇦🇹',
+  BEL: '🇧🇪', BE: '🇧🇪',
+  HUN: '🇭🇺', HU: '🇭🇺',
+  NED: '🇳🇱', NL: '🇳🇱',
+  ITA: '🇮🇹', IT: '🇮🇹',
+  ESP: '🇪🇸', ES: '🇪🇸',
+  AZE: '🇦🇿', AZ: '🇦🇿',
+  TUR: '🇹🇷', TR: '🇹🇷',
+  SGP: '🇸🇬', SG: '🇸🇬',
+  MEX: '🇲🇽', MX: '🇲🇽',
+  BRA: '🇧🇷', BR: '🇧🇷',
+  QAT: '🇶🇦', QA: '🇶🇦',
+  UAE: '🇦🇪', AE: '🇦🇪',
+  FRA: '🇫🇷', FR: '🇫🇷',
+  GER: '🇩🇪', DE: '🇩🇪',
+  ZAF: '🇿🇦', ZA: '🇿🇦',
+  MYS: '🇲🇾', MY: '🇲🇾',
+  IND: '🇮🇳', IN: '🇮🇳',
+  KOR: '🇰🇷', KR: '🇰🇷',
+  ARG: '🇦🇷', AR: '🇦🇷',
+  THA: '🇹🇭', TH: '🇹🇭',
+  VNM: '🇻🇳', VN: '🇻🇳',
+  IDN: '🇮🇩', ID: '🇮🇩',
+};
+
+const COUNTRY_NAME_TO_FLAG = {
+  bahrain: '🇧🇭',
+  'saudi arabia': '🇸🇦',
+  australia: '🇦🇺',
+  japan: '🇯🇵',
+  china: '🇨🇳',
+  'united states': '🇺🇸',
+  usa: '🇺🇸',
+  canada: '🇨🇦',
+  monaco: '🇲🇨',
+  portugal: '🇵🇹',
+  'united kingdom': '🇬🇧',
+  uk: '🇬🇧',
+  austria: '🇦🇹',
+  belgium: '🇧🇪',
+  hungary: '🇭🇺',
+  netherlands: '🇳🇱',
+  italy: '🇮🇹',
+  spain: '🇪🇸',
+  azerbaijan: '🇦🇿',
+  turkey: '🇹🇷',
+  singapore: '🇸🇬',
+  mexico: '🇲🇽',
+  brazil: '🇧🇷',
+  qatar: '🇶🇦',
+  'united arab emirates': '🇦🇪',
+  uae: '🇦🇪',
+  france: '🇫🇷',
+  germany: '🇩🇪',
+  'south africa': '🇿🇦',
+  malaysia: '🇲🇾',
+  india: '🇮🇳',
+  thailand: '🇹🇭',
+};
+
+const getCountryFlag = ({ countryCode, countryName, meetingName } = {}) => {
+  const code = String(countryCode || '').trim().toUpperCase();
+  if (code && COUNTRY_CODE_TO_FLAG[code]) return COUNTRY_CODE_TO_FLAG[code];
+
+  const cName = String(countryName || '').trim().toLowerCase();
+  if (cName && COUNTRY_NAME_TO_FLAG[cName]) return COUNTRY_NAME_TO_FLAG[cName];
+
+  const m = String(meetingName || '').toLowerCase();
+  if (m.includes('bahrain')) return '🇧🇭';
+  if (m.includes('saudi')) return '🇸🇦';
+  if (m.includes('australian')) return '🇦🇺';
+  if (m.includes('japanese')) return '🇯🇵';
+  if (m.includes('chinese')) return '🇨🇳';
+  if (m.includes('miami') || m.includes('las vegas') || m.includes('united states')) return '🇺🇸';
+  if (m.includes('canadian')) return '🇨🇦';
+  if (m.includes('monaco')) return '🇲🇨';
+  if (m.includes('portuguese')) return '🇵🇹';
+  if (m.includes('british')) return '🇬🇧';
+  if (m.includes('austrian')) return '🇦🇹';
+  if (m.includes('belgian')) return '🇧🇪';
+  if (m.includes('hungarian')) return '🇭🇺';
+  if (m.includes('dutch')) return '🇳🇱';
+  if (m.includes('italian') || m.includes('emilia')) return '🇮🇹';
+  if (m.includes('spanish') || m.includes('barcelona') || m.includes('madrid')) return '🇪🇸';
+  if (m.includes('azerbaijan') || m.includes('baku')) return '🇦🇿';
+  if (m.includes('turkish')) return '🇹🇷';
+  if (m.includes('singapore')) return '🇸🇬';
+  if (m.includes('mexican') || m.includes('mexico')) return '🇲🇽';
+  if (m.includes('são paulo') || m.includes('sao paulo') || m.includes('brazil')) return '🇧🇷';
+  if (m.includes('qatar')) return '🇶🇦';
+  if (m.includes('abu dhabi')) return '🇦🇪';
+  return '🏁';
+};
+
 const getActiveSeasonYear = (now = new Date()) => {
   const y = now.getUTCFullYear();
   return now.getUTCMonth() === 11 && now.getUTCDate() >= 14 ? y + 1 : y;
@@ -17,44 +123,46 @@ const isTestingOrInvalid = (meeting, session) => {
   return false;
 };
 
-const buildAlertCopy = ({ meetingName, circuitName, sessionName, leadMinutes }) => {
+const buildAlertCopy = ({ meetingName, circuitName, sessionName, leadMinutes, countryCode, countryName }) => {
   const lead = leadMinutes === 0 ? 'NOW' : `in ${leadMinutes} min`;
   const gp = meetingName || 'Grand Prix';
   const circuit = circuitName ? ` at ${circuitName}` : '';
+  const flag = getCountryFlag({ countryCode, countryName, meetingName: gp });
+  const suffix = flag ? ` ${flag}` : '';
   const lower = String(sessionName || '').toLowerCase();
 
   if (lower === 'race') {
     return {
       title: leadMinutes === 0
-        ? `LIGHTS OUT — ${gp}`
-        : `LIGHTS OUT ${lead.toUpperCase()} — ${gp}`,
+        ? `LIGHTS OUT — ${gp}${suffix}`
+        : `LIGHTS OUT ${lead.toUpperCase()} — ${gp}${suffix}`,
       body: `The ${gp}${circuit} starts ${lead}. Tap to open Race Hub.`,
       navigationRoute: '/race',
     };
   }
   if (lower.includes('sprint qualifying') || lower.includes('sprint shootout')) {
     return {
-      title: `Sprint Qualifying ${lead} — ${gp}`,
+      title: `Sprint Qualifying ${lead} — ${gp}${suffix}`,
       body: `Sprint grid battle begins ${lead}${circuit}. Don't miss it!`,
       navigationRoute: '/schedule',
     };
   }
   if (lower === 'sprint') {
     return {
-      title: `Sprint Race ${lead} — ${gp}`,
+      title: `Sprint Race ${lead} — ${gp}${suffix}`,
       body: `The Sprint${circuit} gets underway ${lead}. Tap to view timings.`,
       navigationRoute: '/race',
     };
   }
   if (lower === 'qualifying') {
     return {
-      title: `Qualifying ${lead} — ${gp}`,
+      title: `Qualifying ${lead} — ${gp}${suffix}`,
       body: `Pole position shootout starts ${lead}${circuit}.`,
       navigationRoute: '/schedule',
     };
   }
   return {
-    title: `${sessionName} ${lead} — ${gp}`,
+    title: `${sessionName} ${lead} — ${gp}${suffix}`,
     body: `${sessionName}${circuit} goes green ${lead}.`,
     navigationRoute: '/schedule',
   };
@@ -166,6 +274,8 @@ const syncSeasonSchedule = async ({ year, leadMinutes = 10, createdBy = 'system'
         circuitName,
         sessionName: session.session_name,
         leadMinutes: safeLead,
+        countryCode: meeting?.country_code || session.country_code,
+        countryName: meeting?.country_name || session.country_name,
       });
 
       toInsert.push({
@@ -216,6 +326,28 @@ const syncSeasonSchedule = async ({ year, leadMinutes = 10, createdBy = 'system'
       }
     }
 
+    // Refresh title/body with latest copy (e.g. country flag) for uncustomized pending alerts
+    if (!existing.isCustomized) {
+      const effectiveLead =
+        Number.isFinite(existing.leadMinutes) ? existing.leadMinutes : safeLead;
+      const copy = buildAlertCopy({
+        meetingName: meeting?.meeting_name || existing.meetingName || session.country_name || 'Grand Prix',
+        circuitName: session.circuit_short_name || meeting?.circuit_short_name || existing.circuitName || '',
+        sessionName: session.session_name || existing.sessionName,
+        leadMinutes: effectiveLead,
+        countryCode: meeting?.country_code || session.country_code,
+        countryName: meeting?.country_name || session.country_name,
+      });
+      if (existing.title !== copy.title) {
+        existing.title = copy.title;
+        dirty = true;
+      }
+      if (existing.body !== copy.body) {
+        existing.body = copy.body;
+        dirty = true;
+      }
+    }
+
     if (dirty) {
       await existing.save();
       updated++;
@@ -240,6 +372,7 @@ const syncSeasonSchedule = async ({ year, leadMinutes = 10, createdBy = 'system'
 
 module.exports = {
   getActiveSeasonYear,
+  getCountryFlag,
   syncSeasonSchedule,
   buildAlertCopy,
   isTestingOrInvalid,
