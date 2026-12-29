@@ -11,6 +11,8 @@ const authRoutes = require('./routes/auth');
 const newsRoutes = require('./routes/news');
 const notificationRoutes = require('./routes/notifications');
 const scheduledNotificationRoutes = require('./routes/scheduledNotifications');
+const { processDueScheduledNotifications } = scheduledNotificationRoutes;
+const { getActiveSeasonYear, syncSeasonSchedule } = require('./services/scheduleSyncService');
 const userRoutes = require('./routes/users');
 const uploadRoutes = require('./routes/upload');
 
@@ -75,6 +77,66 @@ if (process.env.NODE_ENV !== 'production') {
   app.use(morgan('dev'));
 }
 
+// ─── Built-in Bulletproof Scheduler ──────────────────────────────────────────
+// Runs every 60s (kept awake by UptimeRobot / always-on hosting).
+// Uses atomic MongoDB locks so it is 100% safe even if cron-job.org also pings.
+const schedulerState = {
+  active: false,
+  lastTickAt: null,
+  lastError: null,
+  lastDailySyncAt: null,
+};
+let tickInterval = null;
+let dailySyncInterval = null;
+
+const runSchedulerTick = async () => {
+  if (mongoose.connection.readyState !== 1) return;
+  try {
+    const res = await processDueScheduledNotifications();
+    schedulerState.lastTickAt = new Date().toISOString();
+    schedulerState.lastError = null;
+    if (res.processed > 0 || res.recoveredStuck > 0 || res.skippedStale > 0) {
+      console.log(
+        `⏰ Scheduler tick: sent=${res.processed}, recovered=${res.recoveredStuck}, skipped=${res.skippedStale}`
+      );
+    }
+  } catch (err) {
+    schedulerState.lastError = err.message;
+    console.error('❌ Scheduler tick error:', err.message);
+  }
+};
+
+const runDailyScheduleSync = async () => {
+  if (mongoose.connection.readyState !== 1) return;
+  try {
+    const year = getActiveSeasonYear();
+    const summary = await syncSeasonSchedule({ year, leadMinutes: 10, createdBy: 'auto-sync' });
+    schedulerState.lastDailySyncAt = new Date().toISOString();
+    console.log(
+      `📅 Auto-synced ${summary.year} schedule: +${summary.created} created, ${summary.updated} updated, ${summary.skipped} unchanged`
+    );
+  } catch (err) {
+    console.error('❌ Auto schedule sync error:', err.message);
+  }
+};
+
+const startInternalScheduler = () => {
+  if (tickInterval) return;
+  schedulerState.active = true;
+
+  // Catch up 10s after boot, then check every 60s
+  setTimeout(runSchedulerTick, 10 * 1000).unref();
+  tickInterval = setInterval(runSchedulerTick, 60 * 1000);
+  tickInterval.unref();
+
+  // Auto-sync season schedule 90s after boot, then every 24h
+  setTimeout(runDailyScheduleSync, 90 * 1000).unref();
+  dailySyncInterval = setInterval(runDailyScheduleSync, 24 * 60 * 60 * 1000);
+  dailySyncInterval.unref();
+
+  console.log('⏰ Built-in scheduler started (60s alert check + 24h OpenF1 auto-sync)');
+};
+
 // ─── MongoDB Connection ───────────────────────────────────────────────────────
 const connectDB = async () => {
   try {
@@ -82,6 +144,7 @@ const connectDB = async () => {
       serverSelectionTimeoutMS: 10000,
     });
     console.log(`✅ MongoDB connected: ${conn.connection.host}`);
+    startInternalScheduler();
   } catch (error) {
     console.error('❌ MongoDB connection error:', error.message);
     process.exit(1);
@@ -97,13 +160,14 @@ app.use('/api/scheduled-notifications', scheduledNotificationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/upload', uploadRoutes);
 
-// Health check
+// Health check (also verifies internal scheduler liveness for UptimeRobot)
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     service: 'BOX BOX Admin API',
     timestamp: new Date().toISOString(),
     mongo: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+    scheduler: schedulerState,
   });
 });
 
@@ -134,11 +198,19 @@ app.use((err, req, res, next) => {
 });
 
 // ─── Start Server ─────────────────────────────────────────────────────────────
-app.listen(PORT, '0.0.0.0', () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`\n🏎️  BOX BOX Admin API running on http://localhost:${PORT}`);
   console.log(`📊 Environment: ${process.env.NODE_ENV}`);
   console.log(`🔒 CORS allowed origins: ${allowedOrigins.join(', ')}`);
   console.log(`─────────────────────────────────────────\n`);
 });
+
+const shutdown = () => {
+  if (tickInterval) clearInterval(tickInterval);
+  if (dailySyncInterval) clearInterval(dailySyncInterval);
+  server.close(() => process.exit(0));
+};
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
 
 module.exports = app;

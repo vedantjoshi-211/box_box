@@ -18,7 +18,6 @@ import {
   ChevronDown,
   ChevronRight,
   X,
-  Info,
 } from 'lucide-react';
 import { scheduledNotificationsApi } from '../services/api';
 import ImageUploader from '../components/ImageUploader';
@@ -363,25 +362,26 @@ const ScheduledNotifications = () => {
         </div>
       )}
 
-      {/* Collapsible Cron Setup Info */}
-      <div className="f1-card border border-border-highlight py-3.5 px-5">
+      {/* Collapsible Scheduler Status & Optional Backup Guide */}
+      <div className="f1-card border border-f1-teal/25 bg-f1-teal/5 py-3.5 px-5">
         <button
           onClick={() => setShowSetupGuide((v) => !v)}
           className="flex items-center gap-2.5 w-full text-left"
         >
-          <Info size={15} className="text-f1-gold flex-shrink-0" />
+          <span className="w-2 h-2 rounded-full bg-f1-teal animate-pulse flex-shrink-0" />
           <span className="text-white font-semibold text-sm flex-1">
-            Free Automatic Trigger Setup (cron-job.org — keeps Render from missing alerts)
+            Built-in Scheduler Active (checks every 60s + daily OpenF1 auto-sync)
           </span>
+          <span className="text-[11px] text-text-tertiary hidden sm:inline mr-1">Optional backup</span>
           {showSetupGuide ? <ChevronDown size={15} className="text-text-tertiary" /> : <ChevronRight size={15} className="text-text-tertiary" />}
         </button>
         {showSetupGuide && (
           <div className="mt-4 space-y-3 text-xs text-text-secondary border-t border-border pt-3">
             <p>
-              1. On <strong className="text-white">Render → Environment</strong>, add <code className="text-f1-teal bg-f1-teal/10 px-1 rounded">CRON_SECRET</code> set to any long random secret string, and redeploy.
+              Your backend automatically checks for due alerts <strong className="text-white">every 60 seconds</strong> and auto-syncs the OpenF1 schedule <strong className="text-white">every 24 hours</strong> as long as UptimeRobot keeps Render awake.
             </p>
-            <p>
-              2. Create a free account at <a href="https://cron-job.org" target="_blank" rel="noopener noreferrer" className="text-f1-teal hover:underline">cron-job.org</a> and add a job running every <strong className="text-white">1 or 2 minutes</strong>:
+            <p className="text-text-tertiary">
+              <strong className="text-white">Optional extra redundancy:</strong> If you ever want a second backup trigger via <a href="https://cron-job.org" target="_blank" rel="noopener noreferrer" className="text-f1-teal hover:underline">cron-job.org</a> (zero duplicate risk thanks to atomic locking), set <code className="text-f1-teal bg-f1-teal/10 px-1 rounded">CRON_SECRET</code> on Render and send header <code className="text-f1-gold bg-f1-gold/10 px-1 rounded">x-cron-secret</code> to:
             </p>
             <div className="flex items-center gap-2 p-2.5 rounded-lg bg-bg-primary border border-border">
               <code className="text-green-400 font-mono text-[11px] flex-1 break-all">POST {cronEndpoint}</code>
@@ -389,9 +389,6 @@ const ScheduledNotifications = () => {
                 <Copy size={13} />
               </button>
             </div>
-            <p>
-              3. Under <strong className="text-white">Request Headers</strong> in cron-job.org, add header <code className="text-f1-gold bg-f1-gold/10 px-1 rounded">x-cron-secret</code> with the same value as <code className="text-f1-teal">CRON_SECRET</code> on Render.
-            </p>
           </div>
         )}
       </div>

@@ -106,11 +106,28 @@ const dispatchScheduledItem = async (item, triggeredBy = 'scheduler') => {
 };
 
 /**
- * POST /api/scheduled-notifications/process
- * Called every 1–2 minutes by cron-job.org (protected by CRON_SECRET).
- * Atomically locks & sends due alerts within a 30-minute window.
+ * Shared atomic processor called by BOTH:
+ *  - Built-in 60-second background ticker (in index.js)
+ *  - Optional external webhook POST /api/scheduled-notifications/process
+ *
+ * Uses atomic MongoDB locking so concurrent triggers can never double-send.
  */
-router.post('/process', cronAuthMiddleware, async (req, res) => {
+let isProcessing = false;
+
+const processDueScheduledNotifications = async () => {
+  if (isProcessing) {
+    return {
+      ok: true,
+      skippedOverlap: true,
+      processed: 0,
+      recoveredStuck: 0,
+      skippedStale: 0,
+      results: [],
+      timestamp: new Date().toISOString(),
+    };
+  }
+
+  isProcessing = true;
   try {
     const now = new Date();
     const lateCutoff = new Date(now.getTime() - 30 * 60 * 1000);
@@ -156,14 +173,27 @@ router.post('/process', cronAuthMiddleware, async (req, res) => {
       results.push({ id: item._id, title: item.title, ...outcome });
     }
 
-    res.json({
+    return {
       ok: true,
       processed: results.length,
       recoveredStuck: recoveredResult.modifiedCount || 0,
       skippedStale: skippedResult.modifiedCount || 0,
       results,
       timestamp: now.toISOString(),
-    });
+    };
+  } finally {
+    isProcessing = false;
+  }
+};
+
+/**
+ * POST /api/scheduled-notifications/process
+ * Optional external webhook (e.g. cron-job.org, protected by CRON_SECRET).
+ */
+router.post('/process', cronAuthMiddleware, async (req, res) => {
+  try {
+    const summary = await processDueScheduledNotifications();
+    res.json(summary);
   } catch (error) {
     console.error('Scheduled processor error:', error.message);
     res.status(500).json({ error: error.message });
@@ -496,3 +526,4 @@ router.delete('/:id', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.processDueScheduledNotifications = processDueScheduledNotifications;
