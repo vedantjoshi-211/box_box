@@ -15,7 +15,18 @@ import toast from 'react-hot-toast';
 const ImageUploader = ({ value, publicId, onChange, folder = 'boxbox/news', label = 'Article Image' }) => {
   const [uploading, setUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  // Track only images uploaded in this unsaved session so removing/replacing
+  // them cleans up Cloudinary without breaking an already-saved article if cancelled.
+  const sessionPublicIdsRef = useRef(new Set());
   const inputRef = useRef(null);
+
+  const cleanupSessionImage = (id) => {
+    if (!id || !sessionPublicIdsRef.current.has(id)) return;
+    sessionPublicIdsRef.current.delete(id);
+    uploadApi.deleteImage(id).catch(() => {
+      // Non-blocking cleanup
+    });
+  };
 
   const handleFile = async (file) => {
     if (!file) return;
@@ -35,6 +46,8 @@ const ImageUploader = ({ value, publicId, onChange, folder = 'boxbox/news', labe
     setUploading(true);
     try {
       const { data } = await uploadApi.image(formData);
+      cleanupSessionImage(publicId);
+      if (data.publicId) sessionPublicIdsRef.current.add(data.publicId);
       onChange({ url: data.url, publicId: data.publicId });
       toast.success('Image uploaded!');
     } catch (error) {
@@ -57,6 +70,7 @@ const ImageUploader = ({ value, publicId, onChange, folder = 'boxbox/news', labe
   };
 
   const handleRemove = () => {
+    cleanupSessionImage(publicId);
     onChange({ url: '', publicId: '' });
     if (inputRef.current) inputRef.current.value = '';
   };

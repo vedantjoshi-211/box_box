@@ -19,6 +19,7 @@ router.get('/public', async (req, res) => {
     const filter = { target: 'all', status: 'sent' };
 
     const notifications = await Notification.find(filter)
+      .select('_id title body imageUrl navigationRoute linkedNewsId type createdAt')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)

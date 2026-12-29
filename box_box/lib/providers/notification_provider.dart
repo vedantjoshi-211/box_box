@@ -20,8 +20,8 @@ class NotificationNotifier extends AsyncNotifier<List<NotificationModel>> {
     });
     ref.onDispose(() => fcmSub.cancel());
 
-    // Periodic silent auto-refresh every 15 seconds for backend push updates
-    final pollTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+    // Periodic silent fallback refresh every 5 minutes (FCM pushes trigger instant refresh)
+    final pollTimer = Timer.periodic(const Duration(minutes: 5), (_) {
       fetchNotifications(silent: true);
     });
     ref.onDispose(() => pollTimer.cancel());

@@ -77,7 +77,7 @@ const TopBar = ({ onMenuToggle }) => {
         {/* Quick notify badge */}
         {location.pathname === '/notifications' && (
           <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-f1-teal animate-pulse-red" />
+            <span className="w-2 h-2 rounded-full bg-f1-teal animate-pulse" />
             <span className="text-f1-teal text-xs font-bold uppercase tracking-widest hidden sm:inline">FCM Live</span>
           </div>
         )}

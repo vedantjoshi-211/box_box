@@ -35,6 +35,7 @@ router.get('/public', validateNewsQuery, async (req, res) => {
     }
 
     const articles = await News.find(filter)
+      .select('_id title body summary imageUrl category tags author navigationRoute isPublished views createdAt updatedAt')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -55,7 +56,9 @@ router.get('/public/:id', async (req, res) => {
     if (!/^[a-f\d]{24}$/i.test(req.params.id)) {
       return res.status(400).json({ error: 'Invalid article ID format' });
     }
-    const article = await News.findOne({ _id: req.params.id, isPublished: true });
+    const article = await News.findOne({ _id: req.params.id, isPublished: true })
+      .select('_id title body summary imageUrl category tags author navigationRoute isPublished views createdAt updatedAt')
+      .lean();
     if (!article) return res.status(404).json({ error: 'Article not found' });
     res.json(article);
   } catch (error) {
