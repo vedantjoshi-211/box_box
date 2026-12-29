@@ -109,17 +109,8 @@ class NotificationService {
     try {
       FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
-      // Request permission on startup as requested
-      try {
-        final settings = await _messaging.requestPermission(
-          alert: true,
-          badge: true,
-          sound: true,
-        );
-        debugPrint('Notification permission status: ${settings.authorizationStatus}');
-      } catch (e) {
-        debugPrint('⚠️ Error requesting notification permission at startup: $e');
-      }
+      // Permission is requested on the Home screen after login (not on Splash).
+      // Keep FCM channel, topic subscription, and message listeners ready here.
 
       try {
         await _messaging.setForegroundNotificationPresentationOptions(

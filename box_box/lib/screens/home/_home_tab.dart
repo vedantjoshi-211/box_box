@@ -83,8 +83,14 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       final status = settings.authorizationStatus;
       if (status != AuthorizationStatus.authorized &&
           status != AuthorizationStatus.provisional) {
+        bool permanentlyDenied = false;
+        try {
+          permanentlyDenied = await Permission.notification.isPermanentlyDenied;
+        } catch (_) {
+          permanentlyDenied = false;
+        }
         if (!mounted) return;
-        _showPermissionDialog(alreadyDenied: status == AuthorizationStatus.denied);
+        _showPermissionDialog(alreadyDenied: permanentlyDenied);
       }
     } catch (e) {
       debugPrint('⚠️ Error checking notification settings: $e');
@@ -139,8 +145,10 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                     badge: true,
                     sound: true,
                   );
-                  if (settings.authorizationStatus == AuthorizationStatus.authorized) {
+                  if (settings.authorizationStatus == AuthorizationStatus.authorized ||
+                      settings.authorizationStatus == AuthorizationStatus.provisional) {
                     NotificationService.instance.registerToken();
+                    FirebaseMessaging.instance.subscribeToTopic('all_users').catchError((_) {});
                   }
                 } catch (e) {
                   debugPrint('⚠️ Error requesting notification permission: $e');

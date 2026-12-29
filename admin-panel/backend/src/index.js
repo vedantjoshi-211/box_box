@@ -13,6 +13,7 @@ const notificationRoutes = require('./routes/notifications');
 const scheduledNotificationRoutes = require('./routes/scheduledNotifications');
 const { processDueScheduledNotifications } = scheduledNotificationRoutes;
 const { getActiveSeasonYear, syncSeasonSchedule } = require('./services/scheduleSyncService');
+const wallpaperRoutes = require('./routes/wallpapers');
 const userRoutes = require('./routes/users');
 const uploadRoutes = require('./routes/upload');
 
@@ -177,6 +178,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/news', newsRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/scheduled-notifications', scheduledNotificationRoutes);
+app.use('/api/wallpapers', wallpaperRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/upload', uploadRoutes);
 
@@ -193,7 +195,10 @@ app.use((err, req, res, next) => {
   }
   // Handle Multer upload errors cleanly with 400
   if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({ error: 'Image must be under 5 MB' });
+    const isWallpaper = req.originalUrl?.startsWith('/api/wallpapers');
+    return res.status(400).json({
+      error: isWallpaper ? 'Wallpaper must be under 10 MB' : 'Image must be under 5 MB',
+    });
   }
   if (err.code === 'LIMIT_UNEXPECTED_FILE' || err.message?.startsWith('Invalid file type:')) {
     return res.status(400).json({ error: err.message });

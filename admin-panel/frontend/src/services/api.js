@@ -59,6 +59,18 @@ export const scheduledNotificationsApi = {
   sendNow: (id) => api.post(`/scheduled-notifications/${id}/send-now`),
 };
 
+// ─── Wallpapers API ───────────────────────────────────────────────────────────
+export const wallpapersApi = {
+  list: (params) => api.get('/wallpapers', { params }),
+  upload: (formData) =>
+    api.post('/wallpapers', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
+    }),
+  update: (id, data) => api.put(`/wallpapers/${id}`, data),
+  delete: (id) => api.delete(`/wallpapers/${id}`),
+};
+
 // ─── Users API ────────────────────────────────────────────────────────────────
 export const usersApi = {
   list: (params) => api.get('/users', { params }),

@@ -190,6 +190,7 @@ const ALLOWED_FOLDERS = [
   'boxbox/teams',
   'boxbox/general',
   'boxbox/notifications',
+  'boxbox/wallpapers',
   'f1hub/news',
   'f1hub/drivers',
   'f1hub/teams',

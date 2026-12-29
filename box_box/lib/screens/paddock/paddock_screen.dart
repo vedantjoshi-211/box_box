@@ -152,7 +152,6 @@ class PaddockScreen extends StatelessWidget {
 
                   _buildGridTile(
                     context,
-                    index: '01',
                     title: 'DRIVERS GRID',
                     subtitle: 'Search all active F1 drivers, numbers & teams',
                     icon: Icons.sports_motorsports_outlined,
@@ -162,7 +161,6 @@ class PaddockScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   _buildGridTile(
                     context,
-                    index: '02',
                     title: 'TEAM RADIO STUDIO',
                     subtitle: 'Create custom official-style F1 radio cards',
                     icon: Icons.podcasts_outlined,
@@ -174,7 +172,6 @@ class PaddockScreen extends StatelessWidget {
                   const SizedBox(height: 16),
                   _buildGridTile(
                     context,
-                    index: '03',
                     title: 'START REACTION TEST',
                     subtitle: 'Test your reflexes against the 5 red lights',
                     icon: Icons.timer_outlined,
@@ -184,18 +181,15 @@ class PaddockScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   _buildGridTile(
                     context,
-                    index: '04',
                     title: 'F1 WALLPAPERS',
-                    subtitle: 'Curated high-res team wallpaper packs',
+                    subtitle: 'High-res dark-mode team & circuit wallpapers',
                     icon: Icons.wallpaper_outlined,
                     accent: AppColors.tealAccent,
-                    badgeLabel: 'SOON',
                     onTap: () => _open(context, const WallpapersScreen()),
                   ),
                   const SizedBox(height: 8),
                   _buildGridTile(
                     context,
-                    index: '05',
                     title: 'FAN COMMUNITY',
                     subtitle: 'Join the official WhatsApp paddock chat',
                     icon: Icons.forum_outlined,
@@ -282,7 +276,6 @@ class PaddockScreen extends StatelessWidget {
 
   Widget _buildGridTile(
     BuildContext context, {
-    required String index,
     required String title,
     required String subtitle,
     required IconData icon,
@@ -325,7 +318,7 @@ class PaddockScreen extends StatelessWidget {
                               children: [
                                 Flexible(
                                   child: Text(
-                                    '$index  $title',
+                                    title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTypography.titleMedium.copyWith(

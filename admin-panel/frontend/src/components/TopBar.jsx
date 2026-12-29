@@ -8,6 +8,7 @@ const routeTitles = {
   '/news/add': { title: 'Add News Article', subtitle: 'Create and publish news' },
   '/notifications': { title: 'Notifications', subtitle: 'Send & track push notifications' },
   '/scheduled': { title: 'Scheduled Notifications', subtitle: 'Auto race-weekend alerts & custom schedules' },
+  '/wallpapers': { title: 'Wallpapers', subtitle: 'Manage high-res F1 wallpaper gallery' },
   '/navigation': { title: 'Navigation Config', subtitle: 'Configure notification deep links' },
   '/users': { title: 'Users', subtitle: 'Registered FCM device tokens' },
   '/settings': { title: 'Settings', subtitle: 'API keys & configuration' },
