@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard';
 import NewsManager from './pages/NewsManager';
 import AddNews from './pages/AddNews';
 import Notifications from './pages/Notifications';
+import ScheduledNotifications from './pages/ScheduledNotifications';
 import NavigationConfig from './pages/NavigationConfig';
 import Users from './pages/Users';
 import Settings from './pages/Settings';
@@ -125,6 +126,14 @@ const App = () => {
         element={
           <ProtectedRoute>
             <AdminLayout><Notifications /></AdminLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/scheduled"
+        element={
+          <ProtectedRoute>
+            <AdminLayout><ScheduledNotifications /></AdminLayout>
           </ProtectedRoute>
         }
       />

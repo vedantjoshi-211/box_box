@@ -10,6 +10,7 @@ const rateLimit = require('express-rate-limit');
 const authRoutes = require('./routes/auth');
 const newsRoutes = require('./routes/news');
 const notificationRoutes = require('./routes/notifications');
+const scheduledNotificationRoutes = require('./routes/scheduledNotifications');
 const userRoutes = require('./routes/users');
 const uploadRoutes = require('./routes/upload');
 
@@ -92,6 +93,7 @@ connectDB();
 app.use('/api/auth', authRoutes);
 app.use('/api/news', newsRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/scheduled-notifications', scheduledNotificationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/upload', uploadRoutes);
 

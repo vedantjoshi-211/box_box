@@ -7,6 +7,7 @@ const routeTitles = {
   '/news': { title: 'News Manager', subtitle: 'Manage motorsport news articles' },
   '/news/add': { title: 'Add News Article', subtitle: 'Create and publish news' },
   '/notifications': { title: 'Notifications', subtitle: 'Send & track push notifications' },
+  '/scheduled': { title: 'Scheduled Notifications', subtitle: 'Auto race-weekend alerts & custom schedules' },
   '/navigation': { title: 'Navigation Config', subtitle: 'Configure notification deep links' },
   '/users': { title: 'Users', subtitle: 'Registered FCM device tokens' },
   '/settings': { title: 'Settings', subtitle: 'API keys & configuration' },

@@ -31,7 +31,7 @@ const notificationSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ['news', 'manual', 'system'],
+      enum: ['news', 'manual', 'system', 'race_alert'],
       default: 'manual',
     },
     // FCM topic or 'all'

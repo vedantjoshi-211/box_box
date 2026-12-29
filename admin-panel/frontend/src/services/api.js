@@ -49,6 +49,16 @@ export const notificationsApi = {
   delete: (id) => api.delete(`/notifications/${id}`),
 };
 
+// ─── Scheduled Notifications API ──────────────────────────────────────────────
+export const scheduledNotificationsApi = {
+  list: (params) => api.get('/scheduled-notifications', { params }),
+  create: (data) => api.post('/scheduled-notifications', data),
+  update: (id, data) => api.put(`/scheduled-notifications/${id}`, data),
+  delete: (id) => api.delete(`/scheduled-notifications/${id}`),
+  sync: (data) => api.post('/scheduled-notifications/sync', data),
+  sendNow: (id) => api.post(`/scheduled-notifications/${id}/send-now`),
+};
+
 // ─── Users API ────────────────────────────────────────────────────────────────
 export const usersApi = {
   list: (params) => api.get('/users', { params }),
