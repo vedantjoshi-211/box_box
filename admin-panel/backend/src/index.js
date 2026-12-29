@@ -20,6 +20,9 @@ const uploadRoutes = require('./routes/upload');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Render sits behind a reverse proxy — required so req.ip and express-rate-limit work properly
+app.set('trust proxy', 1);
+
 // ─── Security Middleware ──────────────────────────────────────────────────────
 app.use(helmet());
 
@@ -45,13 +48,26 @@ app.use(
   })
 );
 
+// Health check endpoints (registered BEFORE rate limiters so UptimeRobot never gets 429 or 404)
+const healthPayload = () => ({
+  status: 'ok',
+  service: 'BOX BOX Admin API',
+  timestamp: new Date().toISOString(),
+  mongo: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+  uptimeSeconds: Math.round(process.uptime()),
+  scheduler: schedulerState,
+});
+app.get('/', (req, res) => res.json(healthPayload()));
+app.get('/api/health', (req, res) => res.json(healthPayload()));
+
 // ─── Rate Limiting ─────────────────────────────────────────────────────────────
-// Global limiter — applied to all /api routes
+// Global limiter — applied to all /api routes (skip /health for monitors)
 const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 200,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: (req) => req.path === '/health',
   message: { error: 'Too many requests, please try again later.' },
 });
 app.use('/api/', globalLimiter);
@@ -137,8 +153,8 @@ const startInternalScheduler = () => {
   console.log('⏰ Built-in scheduler started (60s alert check + 24h OpenF1 auto-sync)');
 };
 
-// ─── MongoDB Connection ───────────────────────────────────────────────────────
-const connectDB = async () => {
+// ─── MongoDB Connection (with transient retry) ───────────────────────────────
+const connectDB = async (attempt = 1) => {
   try {
     const conn = await mongoose.connect(process.env.MONGODB_URI, {
       serverSelectionTimeoutMS: 10000,
@@ -146,8 +162,12 @@ const connectDB = async () => {
     console.log(`✅ MongoDB connected: ${conn.connection.host}`);
     startInternalScheduler();
   } catch (error) {
-    console.error('❌ MongoDB connection error:', error.message);
-    process.exit(1);
+    console.error(`❌ MongoDB connection error (attempt ${attempt}/5):`, error.message);
+    if (attempt < 5) {
+      setTimeout(() => connectDB(attempt + 1), 5000);
+    } else {
+      process.exit(1);
+    }
   }
 };
 connectDB();
@@ -159,17 +179,6 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/scheduled-notifications', scheduledNotificationRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/upload', uploadRoutes);
-
-// Health check (also verifies internal scheduler liveness for UptimeRobot)
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    service: 'BOX BOX Admin API',
-    timestamp: new Date().toISOString(),
-    mongo: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
-    scheduler: schedulerState,
-  });
-});
 
 // ─── 404 Handler ─────────────────────────────────────────────────────────────
 app.use((req, res) => {
@@ -203,6 +212,13 @@ const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`📊 Environment: ${process.env.NODE_ENV}`);
   console.log(`🔒 CORS allowed origins: ${allowedOrigins.join(', ')}`);
   console.log(`─────────────────────────────────────────\n`);
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('❌ Unhandled Promise Rejection:', reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('❌ Uncaught Exception:', err);
 });
 
 const shutdown = () => {
