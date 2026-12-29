@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'notification_service.dart';
 import '../main.dart'; // For analytics instance
 
@@ -175,5 +176,60 @@ class AuthService {
       _auth.signOut(),
       GoogleSignIn.instance.signOut(),
     ]);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Delete Account (required by Google Play Store policy)
+  // ---------------------------------------------------------------------------
+
+  /// Permanently deletes the current user's Firebase account and local
+  /// account-scoped data. Returns null on success, or a user-facing error.
+  static Future<String?> deleteAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      return 'No signed-in user found.';
+    }
+
+    try {
+      final email = user.email;
+      final uid = user.uid;
+
+      // Deregister FCM token first (best-effort)
+      if (email != null && email.isNotEmpty) {
+        await NotificationService.instance.deregisterToken(email: email);
+      }
+
+      // Delete Firebase Auth account (may throw requires-recent-login)
+      await user.delete();
+
+      // Clear user-scoped local preferences
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('uid_${uid}_local_fcm_notifications');
+        await prefs.remove('uid_${uid}_read_notifications');
+        await prefs.remove('uid_${uid}_first_install_date');
+      } catch (_) {}
+
+      // Clear analytics / Crashlytics identifiers
+      try {
+        await FirebaseCrashlytics.instance.setUserIdentifier('');
+        await analytics.setUserId(id: '');
+      } catch (_) {}
+
+      // Best-effort Google sign-out
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+
+      return null; // success
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        return 'For your security, please sign out, sign back in, and try deleting your account again.';
+      }
+      return e.message ?? 'Could not delete account. Please try again.';
+    } catch (e) {
+      debugPrint('⚠️ Delete account error: $e');
+      return 'Could not delete account. Please try again.';
+    }
   }
 }

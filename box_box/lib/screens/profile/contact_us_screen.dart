@@ -6,7 +6,6 @@
 // =============================================================================
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 
@@ -44,7 +43,7 @@ class ContactUsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.backgroundPrimary,
       appBar: AppBar(
-        backgroundColor: AppColors.backgroundPrimary,
+        backgroundColor: Colors.black,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.textPrimary, size: 20),
@@ -52,16 +51,11 @@ class ContactUsScreen extends StatelessWidget {
         ),
         title: Text(
           'CONTACT US',
-          style: GoogleFonts.titilliumWeb(
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
-            letterSpacing: 1.5,
-            color: AppColors.textPrimary,
-          ),
+          style: AppTypography.headlineSmall.copyWith(letterSpacing: 1.4),
         ),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.divider),
+          preferredSize: const Size.fromHeight(2),
+          child: Container(height: 2, color: AppColors.border),
         ),
       ),
       body: SingleChildScrollView(
@@ -104,10 +98,9 @@ class ContactUsScreen extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'GET IN TOUCH',
-                style: GoogleFonts.titilliumWeb(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                style: AppTypography.monoSmall.copyWith(
                   color: AppColors.f1Red,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 1.0,
                 ),
               ),
@@ -150,12 +143,7 @@ class ContactUsScreen extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             'DIRECT SUPPORT',
-            style: GoogleFonts.titilliumWeb(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-              letterSpacing: 1.0,
-            ),
+            style: AppTypography.headlineSmall.copyWith(letterSpacing: 1.0),
           ),
           const SizedBox(height: 12),
           Text(
@@ -176,10 +164,9 @@ class ContactUsScreen extends StatelessWidget {
               icon: const Icon(Icons.email),
               label: Text(
                 'EMAIL US',
-                style: GoogleFonts.titilliumWeb(
-                  fontWeight: FontWeight.bold,
+                style: AppTypography.labelLarge.copyWith(
+                  color: Colors.white,
                   letterSpacing: 1.5,
-                  fontSize: 16,
                 ),
               ),
               onPressed: () => _launchEmail(context),
@@ -187,7 +174,7 @@ class ContactUsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'you will get answer in 2-3 working days ',
+            'Typical response time: 2–3 business days.',
             style: AppTypography.labelMedium.copyWith(color: AppColors.textTertiary),
           ),
         ],

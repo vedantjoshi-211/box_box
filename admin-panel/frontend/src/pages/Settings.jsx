@@ -109,8 +109,8 @@ const Settings = () => {
           Your MongoDB Atlas cluster is connected via the <code className="text-f1-teal bg-f1-teal/10 px-1 rounded text-xs">MONGODB_URI</code> in the backend <code className="text-f1-teal bg-f1-teal/10 px-1 rounded text-xs">.env</code> file.
         </p>
         <div className="p-3 rounded-lg bg-bg-primary border border-green-900/30">
-          <p className="text-text-tertiary text-xs font-bold uppercase tracking-wider mb-1">Cluster</p>
-          <code className="text-green-400 text-sm">f1hub.dq7dtcv.mongodb.net</code>
+          <p className="text-text-tertiary text-xs font-bold uppercase tracking-wider mb-1">Status</p>
+          <code className="text-green-400 text-sm">Configured via MONGODB_URI on backend</code>
         </div>
         <a
           href="https://cloud.mongodb.com"

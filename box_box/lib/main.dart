@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -52,21 +52,25 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     
-    // Enable Crashlytics
+    // Enable Crashlytics in non-debug builds only
     FlutterError.onError = (FlutterErrorDetails details) {
       FlutterError.presentError(details);
       debugPrint('Flutter Error: ${details.exception}');
-      FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+      if (!kDebugMode) {
+        FirebaseCrashlytics.instance.recordFlutterFatalError(details);
+      }
     };
 
     PlatformDispatcher.instance.onError = (error, stack) {
       debugPrint('Async Error: $error');
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      if (!kDebugMode) {
+        FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      }
       return true;
     };
-    
-    // Set Crashlytics collection enabled
-    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
+
+    // Disable Crashlytics collection in debug builds to avoid dev noise
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(!kDebugMode);
     
     // Set flavor for Crashlytics
     await FirebaseCrashlytics.instance.setCustomKey('flavor', appFlavor);

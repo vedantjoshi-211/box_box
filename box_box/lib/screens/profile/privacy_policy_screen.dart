@@ -2,11 +2,10 @@
 // BOX BOX — Privacy Policy Screen
 // =============================================================================
 // Displays the privacy policy terms required for Play Store publication.
-// Built with BOX BOX design patterns and typography.
+// Built with BOX BOX Stitch design system typography and sharp 0px geometry.
 // =============================================================================
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 
 class PrivacyPolicyScreen extends StatelessWidget {
@@ -17,7 +16,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.backgroundPrimary,
       appBar: AppBar(
-        backgroundColor: AppColors.backgroundPrimary,
+        backgroundColor: Colors.black,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.textPrimary, size: 20),
@@ -25,16 +24,11 @@ class PrivacyPolicyScreen extends StatelessWidget {
         ),
         title: Text(
           'PRIVACY POLICY',
-          style: GoogleFonts.titilliumWeb(
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
-            letterSpacing: 1.5,
-            color: AppColors.textPrimary,
-          ),
+          style: AppTypography.headlineSmall.copyWith(letterSpacing: 1.4),
         ),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.divider),
+          preferredSize: const Size.fromHeight(2),
+          child: Container(height: 2, color: AppColors.border),
         ),
       ),
       body: SingleChildScrollView(
@@ -44,100 +38,115 @@ class PrivacyPolicyScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeaderSection(),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             _buildSection(
               title: '1. INTRODUCTION',
-              content: 'BOX BOX ("we", "us", or "our") is a fan-centric application dedicated to motorsport enthusiasts. We respect your privacy and are committed to protecting the personal data you share with us. This Privacy Policy explains how we collect, use, and safeguard your information when you use our mobile application.',
+              content:
+                  'BOX BOX ("we", "us", or "our") is an unofficial, fan-built motorsport companion app. '
+                  'We respect your privacy and are committed to protecting the personal data you share with us. '
+                  'This Privacy Policy explains what data is collected, how it is used, and your choices regarding deletion.',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _buildSection(
               title: '2. INFORMATION WE COLLECT',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'We only collect information that is necessary to provide you with the services and features of BOX BOX:',
+                    'We collect only the information needed to operate and improve BOX BOX:',
                     style: AppTypography.bodyMedium,
                   ),
                   const SizedBox(height: 12),
                   _buildBulletPoint(
                     'Account Credentials',
-                    'When you register or sign in, we collect your email address, display name, and profile picture (if using Google Authentication). This authentication is handled securely via Firebase.',
+                    'When you sign in via email/password or Google Sign-In, Firebase Authentication stores your email address, display name, profile photo URL (Google only), and unique user ID (UID).',
                   ),
                   _buildBulletPoint(
                     'Device & Notification Tokens',
-                    'To deliver real-time news updates and session reminders, we collect Firebase Cloud Messaging (FCM) push notification tokens unique to your device.',
+                    'To deliver breaking news and race alerts, we store your Firebase Cloud Messaging (FCM) push token, platform, and app version.',
                   ),
                   _buildBulletPoint(
-                    'Usage Information',
-                    'We collect anonymous logs about app interactions (e.g., button clicks, viewed pages) to diagnose performance issues and improve user experience.',
+                    'Usage, Diagnostics & Advertising Data',
+                    'Firebase Analytics and Crashlytics collect anonymized interaction events, app performance metrics, and crash stack traces. Google AdMob may process your Advertising ID, approximate IP-based region, and ad-interaction data to display ads.',
+                  ),
+                  _buildBulletPoint(
+                    'Local Offline Storage',
+                    'Race schedules, standings, driver data, news articles, and notification preferences are cached locally on your device using SQLite and SharedPreferences for fast offline access.',
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _buildSection(
               title: '3. HOW WE USE YOUR INFORMATION',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Your data is processed based on legitimate interest to provide a secure and functional application:',
+                    'Your data is used strictly to provide and maintain core features:',
                     style: AppTypography.bodyMedium,
                   ),
                   const SizedBox(height: 12),
-                  _buildBulletPoint('Authentication', 'To identify you and secure your personalized app settings.'),
-                  _buildBulletPoint('Push Notifications', 'To send you race countdown reminders and breaking news alerts.'),
-                  _buildBulletPoint('Analytics & Optimization', 'To monitor app performance and fix crashes or bugs.'),
+                  _buildBulletPoint('Authentication', 'To sign you in and scope your local preferences per account.'),
+                  _buildBulletPoint('Push Notifications', 'To deliver news alerts and race reminders you opt into.'),
+                  _buildBulletPoint('Stability & Analytics', 'To diagnose crashes, measure feature usage, and improve reliability.'),
+                  _buildBulletPoint('Advertising', 'To display banner or interstitial ads via Google AdMob that support free access to the app.'),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _buildSection(
-              title: '4. THIRD-PARTY SERVICES & CONTENT',
-              content: 'BOX BOX utilizes trusted third-party SDKs and public APIs that process data in accordance with their own privacy policies. These include:\n\n'
+              title: '4. THIRD-PARTY SERVICES & SDKS',
+              content:
+                  'BOX BOX relies on third-party SDKs and APIs that process data under their own privacy policies:\n\n'
                   '• Google Play Services\n'
-                  '• Firebase Authentication (User management and login)\n'
-                  '• Firebase Cloud Messaging (Notification delivery)\n'
-                  '• Firebase Crashlytics (Crash reporting)\n'
-                  '• Ergast / OpenF1 Developer APIs (For retrieving public sports statistics and schedules)\n'
-                  '• Cloudinary / Public CDNs (For dynamically fetching driver and team imagery)\n\n'
-                  'Please note that BOX BOX acts as a client that dynamically fetches sports data and assets from these public providers. We do not host, store, or own the imagery fetched from these third-party CDNs.',
+                  '• Google AdMob (google_mobile_ads — ad delivery & Advertising ID)\n'
+                  '• Firebase Authentication (user login)\n'
+                  '• Firebase Cloud Messaging (push notification delivery)\n'
+                  '• Firebase Analytics (usage metrics)\n'
+                  '• Firebase Crashlytics (crash reporting)\n'
+                  '• OpenF1 API (public motorsport schedules, standings & results)\n'
+                  '• Cloudinary CDN (hosting images for editorial news posts)\n\n'
+                  'Users in the EEA, UK, or regions with ad-consent laws may also manage ad personalization preferences in their device settings (Google → Ads).',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _buildSection(
               title: '5. DATA RETENTION & ACCOUNT DELETION',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'We retain your account information for as long as your account is active. You have full control over your personal data.',
+                    'We retain account information only while your account remains active. You can delete your account directly inside the app at any time:',
                     style: AppTypography.bodyMedium,
                   ),
                   const SizedBox(height: 12),
                   _buildAlertBox(
-                    'Want to delete your account?\n'
-                    'You can request complete account and data deletion at any time by using the "Contact Us" option in the Support section of the app. Your account details and stored settings will be permanently erased from our databases within 7 business days.',
+                    'Delete your account instantly in-app:\n'
+                    'Go to Profile → DELETE ACCOUNT to permanently remove your Firebase account, deregister your push token, and clear local account-scoped preferences.\n\n'
+                    'Prefer email? You can also request deletion via Profile → Contact Us and your data will be removed within 7 business days.',
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _buildSection(
               title: '6. CHILDREN\'S PRIVACY',
-              content: 'Our application does not address anyone under the age of 13. We do not knowingly collect personally identifiable information from children under 13. If we discover that a child under 13 has provided us with personal information, we immediately delete this from our servers.',
+              content:
+                  'BOX BOX is not directed to children under 13. We do not knowingly collect personal information from children under 13. If you believe a child under 13 has provided personal data, please contact us so we can delete it promptly.',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _buildSection(
               title: '7. CHANGES TO THIS POLICY',
-              content: 'We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page. You are advised to review this page periodically for any modifications.',
+              content:
+                  'We may update this Privacy Policy from time to time. Changes take effect once posted on this page and reflected in the effective date below.',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             _buildSection(
               title: '8. CONTACT US',
-              content: 'If you have any questions or suggestions regarding our Privacy Policy, do not hesitate to contact us through the "Contact Us" option under the Support section in the profile page.',
+              content:
+                  'Questions or privacy requests? Reach us via Profile → Contact Us or email engineerplays127@gmail.com.',
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 36),
           ],
         ),
       ),
@@ -150,28 +159,20 @@ class PrivacyPolicyScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.backgroundCard,
         borderRadius: BorderRadius.zero,
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(
-                width: 4,
-                height: 24,
-                decoration: BoxDecoration(
-                  color: AppColors.f1Red,
-                  borderRadius: BorderRadius.zero,
-                ),
-              ),
-              const SizedBox(width: 8),
+              Container(width: 4, height: 22, color: AppColors.f1Red),
+              const SizedBox(width: 10),
               Text(
                 'BOX BOX OFFICIAL POLICY',
-                style: GoogleFonts.titilliumWeb(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                style: AppTypography.monoSmall.copyWith(
                   color: AppColors.f1Red,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: 1.0,
                 ),
               ),
@@ -179,7 +180,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'This Privacy Policy describes the rules and guidelines governing user data collection, security, and usage in BOX BOX. Please read it carefully.',
+            'This Privacy Policy describes how BOX BOX collects, stores, uses, and deletes user data.',
             style: AppTypography.bodyMedium,
           ),
           const SizedBox(height: 12),
@@ -188,8 +189,14 @@ class PrivacyPolicyScreen extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Effective Date:', style: AppTypography.bodySmall),
-              Text('August 7, 2026', style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.bold)),
+              Text('EFFECTIVE DATE', style: AppTypography.monoSmall),
+              Text(
+                'DECEMBER 29, 2026',
+                style: AppTypography.monoSmall.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
         ],
@@ -204,29 +211,21 @@ class PrivacyPolicyScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.backgroundCard,
         borderRadius: BorderRadius.zero,
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: GoogleFonts.titilliumWeb(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-              letterSpacing: 0.5,
-            ),
+            style: AppTypography.headlineSmall.copyWith(fontSize: 18, letterSpacing: 0.6),
           ),
           const SizedBox(height: 8),
           const Divider(color: AppColors.divider, height: 1),
           const SizedBox(height: 12),
           if (content != null)
-            Text(
-              content,
-              style: AppTypography.bodyMedium.copyWith(height: 1.5),
-            ),
-          ...child != null ? [child] : [],
+            Text(content, style: AppTypography.bodyMedium.copyWith(height: 1.5)),
+          ?child,
         ],
       ),
     );
@@ -239,17 +238,17 @@ class PrivacyPolicyScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Padding(
-            padding: EdgeInsets.only(top: 4, right: 8),
-            child: Icon(Icons.lens, size: 6, color: AppColors.f1Red),
+            padding: EdgeInsets.only(top: 6, right: 8),
+            child: Icon(Icons.square, size: 5, color: AppColors.f1Red),
           ),
           Expanded(
             child: RichText(
               text: TextSpan(
-                style: AppTypography.bodyMedium.copyWith(height: 1.4),
+                style: AppTypography.bodyMedium.copyWith(height: 1.45),
                 children: [
                   TextSpan(
                     text: '$title: ',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
                   ),
                   TextSpan(text: description),
                 ],
@@ -267,7 +266,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.f1Red.withValues(alpha: 0.08),
         borderRadius: BorderRadius.zero,
-        border: Border.all(color: AppColors.f1Red.withValues(alpha: 0.3), width: 1),
+        border: Border.all(color: AppColors.f1Red.withValues(alpha: 0.4), width: 1),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,10 +276,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: AppTypography.bodyMedium.copyWith(
-                color: Colors.white,
-                height: 1.4,
-              ),
+              style: AppTypography.bodyMedium.copyWith(color: Colors.white, height: 1.45),
             ),
           ),
         ],

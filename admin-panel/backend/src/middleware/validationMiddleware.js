@@ -68,15 +68,37 @@ const validateNewsUpdate = [
   body('title')
     .optional()
     .trim()
+    .notEmpty().withMessage('Title cannot be empty')
     .isLength({ max: 200 }).withMessage('Title must not exceed 200 characters'),
   body('body')
     .optional()
     .trim()
+    .notEmpty().withMessage('Body cannot be empty')
     .isLength({ max: 50000 }).withMessage('Body must not exceed 50,000 characters'),
   body('summary')
     .optional()
     .trim()
     .isLength({ max: 500 }).withMessage('Summary must not exceed 500 characters'),
+  body('category')
+    .optional()
+    .trim()
+    .isIn(['Race', 'Tech', 'Transfer', 'General', 'Qualifying', 'Practice', 'Driver', 'Team'])
+    .withMessage('Invalid category'),
+  body('author')
+    .optional()
+    .trim()
+    .isLength({ max: 100 }).withMessage('Author name must not exceed 100 characters'),
+  body('navigationRoute')
+    .optional()
+    .trim()
+    .isIn(['/news', '/home', '/schedule', '/race', '/standings', '/paddock'])
+    .withMessage('Invalid navigationRoute'),
+  body('tags')
+    .optional()
+    .isArray({ max: 10 }).withMessage('Tags must be an array with at most 10 items'),
+  body('isPublished')
+    .optional()
+    .isBoolean().withMessage('isPublished must be a boolean'),
   body('imageUrl')
     .optional({ nullable: true })
     .trim()

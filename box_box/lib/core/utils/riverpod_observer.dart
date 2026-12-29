@@ -1,9 +1,10 @@
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Global observer for all Riverpod providers.
-/// Logs errors to the console in debug mode.
-/// In production, this is where you would hook into Firebase Crashlytics.
+/// Logs errors to the console in debug mode and records them in Crashlytics
+/// in release builds.
 base class AppProviderObserver extends ProviderObserver {
   const AppProviderObserver();
 
@@ -14,7 +15,14 @@ base class AppProviderObserver extends ProviderObserver {
     StackTrace stackTrace,
   ) {
     debugPrint('🔴 [Provider Error] ${context.provider.name ?? context.provider.runtimeType}: $error');
-    // TODO: In production, hook into Crashlytics here:
-    // FirebaseCrashlytics.instance.recordError(error, stackTrace);
+    if (!kDebugMode) {
+      try {
+        FirebaseCrashlytics.instance.recordError(
+          error,
+          stackTrace,
+          reason: 'Riverpod provider failure: ${context.provider.name ?? context.provider.runtimeType}',
+        );
+      } catch (_) {}
+    }
   }
 }

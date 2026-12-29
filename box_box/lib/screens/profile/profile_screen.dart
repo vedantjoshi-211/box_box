@@ -37,6 +37,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
   late AnimationController _fadeController;
   late Animation<double> _fadeAnim;
   bool _isSigningOut = false;
+  bool _isDeletingAccount = false;
   bool _notificationsEnabled = true;
   String _appVersion = '1.0.0';
 
@@ -222,6 +223,73 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
         );
       }
     }
+  }
+
+  Future<void> _handleDeleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.backgroundCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.zero,
+          side: BorderSide(color: AppColors.f1Red.withValues(alpha: 0.6), width: 1.5),
+        ),
+        title: Text('DELETE ACCOUNT?', style: AppTypography.headlineSmall),
+        content: Text(
+          'This will permanently delete your BOX BOX account, '
+          'deregister push notifications for this account, and remove your '
+          'local notification preferences. This action cannot be undone.',
+          style: AppTypography.bodyMedium,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(
+              'CANCEL',
+              style: TextStyle(color: AppColors.textSecondary, fontWeight: FontWeight.bold),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.f1Red,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'DELETE FOREVER',
+              style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.0),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isDeletingAccount = true);
+    final error = await AuthService.deleteAccount();
+    if (!mounted) return;
+
+    if (error == null) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
+      );
+      return;
+    }
+
+    setState(() => _isDeletingAccount = false);
+    final extraHint = error.contains('sign out') && _isGoogleAccount
+        ? ' (Re-authenticate with Google.)'
+        : '';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$error$extraHint'),
+        backgroundColor: AppColors.f1Red,
+        duration: const Duration(seconds: 5),
+      ),
+    );
   }
 
   @override
@@ -544,7 +612,39 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                           _isSigningOut ? 'SIGNING OUT...' : 'SIGN OUT',
                           style: AppTypography.labelLarge.copyWith(color: AppColors.f1Red, letterSpacing: 2.0),
                         ),
-                        onPressed: _isSigningOut ? null : _handleSignOut,
+                        onPressed: (_isSigningOut || _isDeletingAccount) ? null : _handleSignOut,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    // Delete Account Button (Google Play requirement)
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.textTertiary,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                        ),
+                        icon: _isDeletingAccount
+                            ? const SizedBox(
+                                width: 15,
+                                height: 15,
+                                child: CircularProgressIndicator(
+                                  color: AppColors.f1Red,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.delete_forever_outlined, size: 18, color: AppColors.textTertiary),
+                        label: Text(
+                          _isDeletingAccount ? 'DELETING ACCOUNT...' : 'DELETE ACCOUNT',
+                          style: AppTypography.monoSmall.copyWith(
+                            color: AppColors.textTertiary,
+                            letterSpacing: 1.4,
+                          ),
+                        ),
+                        onPressed: (_isSigningOut || _isDeletingAccount) ? null : _handleDeleteAccount,
                       ),
                     ),
 
