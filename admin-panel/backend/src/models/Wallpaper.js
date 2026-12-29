@@ -23,6 +23,12 @@ const wallpaperSchema = new mongoose.Schema(
       default: 'Cars',
       index: true,
     },
+    deviceType: {
+      type: String,
+      enum: ['mobile', 'pc'],
+      default: 'mobile',
+      index: true,
+    },
     team: {
       type: String,
       trim: true,
@@ -81,6 +87,7 @@ const wallpaperSchema = new mongoose.Schema(
   }
 );
 
+wallpaperSchema.index({ isPublished: 1, deviceType: 1, createdAt: -1 });
 wallpaperSchema.index({ isPublished: 1, isFeatured: -1, createdAt: -1 });
 wallpaperSchema.index({ category: 1, isPublished: 1, createdAt: -1 });
 

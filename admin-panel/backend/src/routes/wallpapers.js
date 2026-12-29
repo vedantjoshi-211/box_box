@@ -50,11 +50,16 @@ router.get('/public', async (req, res) => {
     const limit = Math.min(Math.max(1, parseInt(req.query.limit, 10) || 40), 100);
     const skip = (page - 1) * limit;
     const category = String(req.query.category || '').trim();
+    const deviceType = String(req.query.deviceType || '').trim().toLowerCase();
+    const sortMode = String(req.query.sort || '').trim().toLowerCase();
     const search = String(req.query.search || '').trim();
 
     const filter = { isPublished: true };
-    if (category && category.toLowerCase() !== 'all' && WALLPAPER_CATEGORIES.includes(category)) {
+    if (category && category.toLowerCase() !== 'all' && category.toLowerCase() !== 'newest' && WALLPAPER_CATEGORIES.includes(category)) {
       filter.category = category;
+    }
+    if (deviceType === 'mobile' || deviceType === 'pc') {
+      filter.deviceType = deviceType;
     }
     if (search) {
       const escaped = escapeRegex(search);
@@ -65,10 +70,17 @@ router.get('/public', async (req, res) => {
       ];
     }
 
+    const sort =
+      sortMode === 'downloads'
+        ? { downloads: -1, createdAt: -1 }
+        : sortMode === 'newest' || category.toLowerCase() === 'newest'
+        ? { createdAt: -1 }
+        : { isFeatured: -1, createdAt: -1 };
+
     const [wallpapers, total] = await Promise.all([
       Wallpaper.find(filter)
-        .select('_id title category team imageUrl thumbnailUrl width height format bytes downloads isFeatured createdAt')
-        .sort({ isFeatured: -1, createdAt: -1 })
+        .select('_id title category deviceType team imageUrl thumbnailUrl width height format bytes downloads isFeatured createdAt')
+        .sort(sort)
         .skip(skip)
         .limit(limit)
         .lean(),
@@ -128,11 +140,15 @@ router.get('/', async (req, res) => {
     const limit = Math.min(Math.max(1, parseInt(req.query.limit, 10) || 40), 100);
     const skip = (page - 1) * limit;
     const category = String(req.query.category || '').trim();
+    const deviceType = String(req.query.deviceType || '').trim().toLowerCase();
     const search = String(req.query.search || '').trim();
 
     const filter = {};
     if (category && category.toLowerCase() !== 'all') {
       filter.category = category;
+    }
+    if (deviceType === 'mobile' || deviceType === 'pc') {
+      filter.deviceType = deviceType;
     }
     if (search) {
       const escaped = escapeRegex(search);
@@ -214,9 +230,18 @@ router.post('/', uploadWallpaper.single('image'), async (req, res) => {
       'boxbox/wallpapers'
     );
 
+    const rawDevice = String(req.body?.deviceType || '').trim().toLowerCase();
+    const deviceType =
+      rawDevice === 'pc' || rawDevice === 'mobile'
+        ? rawDevice
+        : uploaded.width > uploaded.height
+        ? 'pc'
+        : 'mobile';
+
     const wallpaper = await Wallpaper.create({
       title,
       category,
+      deviceType,
       team,
       imageUrl: uploaded.url,
       thumbnailUrl: uploaded.thumbnailUrl,
@@ -262,6 +287,13 @@ router.put('/:id', async (req, res) => {
         return res.status(400).json({ error: 'Invalid category' });
       }
       item.category = req.body.category;
+    }
+    if (req.body.deviceType !== undefined) {
+      const dt = String(req.body.deviceType).trim().toLowerCase();
+      if (dt !== 'mobile' && dt !== 'pc') {
+        return res.status(400).json({ error: 'deviceType must be "mobile" or "pc"' });
+      }
+      item.deviceType = dt;
     }
     if (req.body.team !== undefined) {
       item.team = String(req.body.team).trim().slice(0, 60);

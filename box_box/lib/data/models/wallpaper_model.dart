@@ -2,6 +2,7 @@ class WallpaperModel {
   final String id;
   final String title;
   final String category;
+  final String deviceType; // 'mobile' | 'pc'
   final String team;
   final String imageUrl;
   final String thumbnailUrl;
@@ -17,6 +18,7 @@ class WallpaperModel {
     required this.id,
     required this.title,
     required this.category,
+    required this.deviceType,
     required this.team,
     required this.imageUrl,
     required this.thumbnailUrl,
@@ -28,6 +30,8 @@ class WallpaperModel {
     required this.isFeatured,
     required this.createdAt,
   });
+
+  bool get isPc => deviceType == 'pc';
 
   String get resolutionLabel {
     final maxDim = width > height ? width : height;
@@ -47,6 +51,7 @@ class WallpaperModel {
     id: id,
     title: title,
     category: category,
+    deviceType: deviceType,
     team: team,
     imageUrl: imageUrl,
     thumbnailUrl: thumbnailUrl,
@@ -61,15 +66,23 @@ class WallpaperModel {
 
   factory WallpaperModel.fromJson(Map<String, dynamic> json) {
     final imageUrl = (json['imageUrl'] ?? '') as String;
+    final width = (json['width'] as num?)?.toInt() ?? 0;
+    final height = (json['height'] as num?)?.toInt() ?? 0;
+    final rawDevice = (json['deviceType'] ?? '').toString().toLowerCase();
+    final deviceType = rawDevice == 'pc' || rawDevice == 'mobile'
+        ? rawDevice
+        : (width > height ? 'pc' : 'mobile');
+
     return WallpaperModel(
       id: (json['_id'] ?? json['id'] ?? '') as String,
       title: (json['title'] ?? 'F1 Wallpaper') as String,
       category: (json['category'] ?? 'Cars') as String,
+      deviceType: deviceType,
       team: (json['team'] ?? '') as String,
       imageUrl: imageUrl,
       thumbnailUrl: (json['thumbnailUrl'] ?? imageUrl) as String,
-      width: (json['width'] as num?)?.toInt() ?? 0,
-      height: (json['height'] as num?)?.toInt() ?? 0,
+      width: width,
+      height: height,
       format: (json['format'] ?? 'jpg') as String,
       bytes: (json['bytes'] as num?)?.toInt() ?? 0,
       downloads: (json['downloads'] as num?)?.toInt() ?? 0,
@@ -84,6 +97,7 @@ class WallpaperModel {
     '_id': id,
     'title': title,
     'category': category,
+    'deviceType': deviceType,
     'team': team,
     'imageUrl': imageUrl,
     'thumbnailUrl': thumbnailUrl,

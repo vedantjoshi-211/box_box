@@ -8,6 +8,7 @@ import '../data/models/wallpaper_model.dart';
 
 const List<String> kWallpaperCategories = [
   'All',
+  'Newest',
   'Cars',
   'Drivers',
   'Teams',

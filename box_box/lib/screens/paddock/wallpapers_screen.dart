@@ -18,6 +18,23 @@ class WallpapersScreen extends ConsumerStatefulWidget {
 
 class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
   String _selectedCategory = 'All';
+  String _selectedDevice = 'all'; // 'all' | 'mobile' | 'pc'
+
+  List<WallpaperModel> _filterByDevice(List<WallpaperModel> items) {
+    if (_selectedDevice == 'mobile') {
+      return items.where((w) => !w.isPc).toList();
+    }
+    if (_selectedDevice == 'pc') {
+      return items.where((w) => w.isPc).toList();
+    }
+    return items;
+  }
+
+  List<WallpaperModel> _sortByNewest(List<WallpaperModel> items) {
+    final copy = [...items];
+    copy.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return copy;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +82,7 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
                   ),
                   wallpapersAsync.maybeWhen(
                     data: (items) => StitchBadge(
-                      label: '${items.length} PACKS',
+                      label: '${_filterByDevice(items).length} PACKS',
                       borderColor: AppColors.tealAccent,
                       textColor: AppColors.tealAccent,
                     ),
@@ -77,7 +94,42 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
 
             const OfflineBanner(),
 
-            // Category filter strip
+            // Device filter bar (ALL / MOBILE / PC)
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+              decoration: const BoxDecoration(
+                color: Colors.black,
+                border: Border(
+                  bottom: BorderSide(color: AppColors.divider, width: 1),
+                ),
+              ),
+              child: Row(
+                children: [
+                  _DeviceTab(
+                    label: 'ALL',
+                    icon: Icons.grid_view_rounded,
+                    selected: _selectedDevice == 'all',
+                    onTap: () => setState(() => _selectedDevice = 'all'),
+                  ),
+                  const SizedBox(width: 6),
+                  _DeviceTab(
+                    label: 'MOBILE',
+                    icon: Icons.smartphone_rounded,
+                    selected: _selectedDevice == 'mobile',
+                    onTap: () => setState(() => _selectedDevice = 'mobile'),
+                  ),
+                  const SizedBox(width: 6),
+                  _DeviceTab(
+                    label: 'PC / DESKTOP',
+                    icon: Icons.desktop_windows_rounded,
+                    selected: _selectedDevice == 'pc',
+                    onTap: () => setState(() => _selectedDevice = 'pc'),
+                  ),
+                ],
+              ),
+            ),
+
+            // Category filter strip (includes Newest)
             Container(
               height: 44,
               decoration: const BoxDecoration(
@@ -94,22 +146,29 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
                 itemBuilder: (_, idx) {
                   final cat = kWallpaperCategories[idx];
                   final selected = _selectedCategory == cat;
+                  final isNewest = cat == 'Newest';
                   return GestureDetector(
                     onTap: () => setState(() => _selectedCategory = cat),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: selected ? AppColors.f1Red : AppColors.backgroundCard,
+                        color: selected
+                            ? (isNewest ? AppColors.racingGold : AppColors.f1Red)
+                            : AppColors.backgroundCard,
                         border: Border.all(
-                          color: selected ? AppColors.f1Red : AppColors.border,
+                          color: selected
+                              ? (isNewest ? AppColors.racingGold : AppColors.f1Red)
+                              : AppColors.border,
                           width: 1,
                         ),
                       ),
                       child: Text(
                         cat.toUpperCase(),
                         style: AppTypography.monoSmall.copyWith(
-                          color: selected ? Colors.white : AppColors.textSecondary,
+                          color: selected
+                              ? (isNewest ? Colors.black : Colors.white)
+                              : AppColors.textSecondary,
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                         ),
@@ -130,33 +189,101 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
                   loading: () => _buildLoadingGrid(),
                   error: (_, __) => _buildErrorState(),
                   data: (all) {
+                    final deviceFiltered = _filterByDevice(all);
+                    final newestItems = _sortByNewest(deviceFiltered);
                     final filtered = _selectedCategory == 'All'
-                        ? all
-                        : all.where((w) => w.category == _selectedCategory).toList();
+                        ? deviceFiltered
+                        : _selectedCategory == 'Newest'
+                            ? newestItems
+                            : deviceFiltered
+                                .where((w) => w.category == _selectedCategory)
+                                .toList();
+
                     if (filtered.isEmpty) {
                       return _buildEmptyState();
                     }
-                    return GridView.builder(
+
+                    final showNewestStrip =
+                        _selectedCategory == 'All' && newestItems.isNotEmpty;
+                    final isPcView = _selectedDevice == 'pc';
+
+                    return CustomScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                        childAspectRatio: 0.56,
-                      ),
-                      itemCount: filtered.length,
-                      itemBuilder: (_, idx) => _WallpaperTile(
-                        wallpaper: filtered[idx],
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                WallpaperPreviewScreen(wallpaper: filtered[idx]),
+                      slivers: [
+                        if (showNewestStrip) ...[
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+                              child: StitchSectionHeader(
+                                title: 'Newest Drops',
+                                actionLabel: 'View All →',
+                                onActionTap: () =>
+                                    setState(() => _selectedCategory = 'Newest'),
+                              ),
+                            ),
+                          ),
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: isPcView ? 150 : 210,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                itemCount: newestItems.length > 10
+                                    ? 10
+                                    : newestItems.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(width: 10),
+                                itemBuilder: (_, idx) {
+                                  final w = newestItems[idx];
+                                  return SizedBox(
+                                    width: w.isPc ? 240 : 122,
+                                    child: _WallpaperTile(
+                                      wallpaper: w,
+                                      onTap: () => _openPreview(w),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(14, 18, 14, 8),
+                              child: StitchSectionHeader(
+                                title: isPcView
+                                    ? 'All PC Wallpapers'
+                                    : _selectedDevice == 'mobile'
+                                        ? 'All Mobile Wallpapers'
+                                        : 'All Wallpapers',
+                              ),
+                            ),
+                          ),
+                        ],
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            14,
+                            showNewestStrip ? 2 : 14,
+                            14,
+                            28,
+                          ),
+                          sliver: SliverGrid(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: isPcView ? 1 : 2,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                              childAspectRatio: isPcView ? 16 / 9 : 0.62,
+                            ),
+                            delegate: SliverChildBuilderDelegate(
+                              (_, idx) => _WallpaperTile(
+                                wallpaper: filtered[idx],
+                                onTap: () => _openPreview(filtered[idx]),
+                              ),
+                              childCount: filtered.length,
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     );
                   },
                 ),
@@ -168,16 +295,26 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
     );
   }
 
+  void _openPreview(WallpaperModel w) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WallpaperPreviewScreen(wallpaper: w),
+      ),
+    );
+  }
+
   Widget _buildLoadingGrid() {
+    final isPcView = _selectedDevice == 'pc';
     return GridView.builder(
       padding: const EdgeInsets.all(14),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: isPcView ? 1 : 2,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
-        childAspectRatio: 0.56,
+        childAspectRatio: isPcView ? 16 / 9 : 0.62,
       ),
-      itemCount: 6,
+      itemCount: isPcView ? 3 : 6,
       itemBuilder: (_, __) => Container(
         decoration: BoxDecoration(
           color: AppColors.backgroundCard,
@@ -198,17 +335,28 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
   }
 
   Widget _buildEmptyState() {
+    final deviceLabel = _selectedDevice == 'pc'
+        ? 'PC '
+        : _selectedDevice == 'mobile'
+            ? 'MOBILE '
+            : '';
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(32),
       children: [
         const SizedBox(height: 60),
-        const Icon(Icons.wallpaper_outlined, color: AppColors.textTertiary, size: 52),
+        Icon(
+          _selectedDevice == 'pc'
+              ? Icons.desktop_windows_outlined
+              : Icons.wallpaper_outlined,
+          color: AppColors.textTertiary,
+          size: 52,
+        ),
         const SizedBox(height: 16),
         Text(
-          _selectedCategory == 'All'
-              ? 'NO WALLPAPERS YET'
-              : 'NO ${_selectedCategory.toUpperCase()} WALLPAPERS',
+          _selectedCategory == 'All' || _selectedCategory == 'Newest'
+              ? 'NO ${deviceLabel}WALLPAPERS YET'
+              : 'NO $deviceLabel${_selectedCategory.toUpperCase()} WALLPAPERS',
           textAlign: TextAlign.center,
           style: AppTypography.headlineSmall,
         ),
@@ -262,6 +410,62 @@ class _WallpapersScreenState extends ConsumerState<WallpapersScreen> {
   }
 }
 
+class _DeviceTab extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _DeviceTab({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 36,
+          decoration: BoxDecoration(
+            color: selected ? AppColors.tealAccent : AppColors.backgroundCard,
+            border: Border.all(
+              color: selected ? AppColors.tealAccent : AppColors.border,
+              width: 1,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color: selected ? Colors.black : AppColors.textSecondary,
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.monoSmall.copyWith(
+                    color: selected ? Colors.black : AppColors.textSecondary,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _WallpaperTile extends StatelessWidget {
   final WallpaperModel wallpaper;
   final VoidCallback onTap;
@@ -304,7 +508,7 @@ class _WallpaperTile extends StatelessWidget {
               right: 0,
               bottom: 0,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(10, 26, 10, 9),
+                padding: const EdgeInsets.fromLTRB(10, 24, 10, 8),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.bottomCenter,
@@ -324,7 +528,7 @@ class _WallpaperTile extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.titleMedium.copyWith(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         letterSpacing: 0.3,
                       ),
                     ),
@@ -340,7 +544,7 @@ class _WallpaperTile extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.monoSmall.copyWith(
                               color: AppColors.textSecondary,
-                              fontSize: 9,
+                              fontSize: 8.5,
                             ),
                           ),
                         ),
@@ -354,7 +558,7 @@ class _WallpaperTile extends StatelessWidget {
                           '${wallpaper.downloads}',
                           style: AppTypography.monoSmall.copyWith(
                             color: AppColors.tealAccent,
-                            fontSize: 9,
+                            fontSize: 8.5,
                           ),
                         ),
                       ],
@@ -365,11 +569,24 @@ class _WallpaperTile extends StatelessWidget {
             ),
             // Top badges
             Positioned(
-              top: 7,
-              left: 7,
-              right: 7,
+              top: 6,
+              left: 6,
+              right: 6,
               child: Row(
                 children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    color: AppColors.tealAccent.withValues(alpha: 0.92),
+                    child: Text(
+                      wallpaper.isPc ? 'PC' : 'MOB',
+                      style: AppTypography.monoSmall.copyWith(
+                        color: Colors.black,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                     color: Colors.black.withValues(alpha: 0.8),
@@ -379,7 +596,7 @@ class _WallpaperTile extends StatelessWidget {
                         color: wallpaper.resolutionLabel == '4K'
                             ? AppColors.racingGold
                             : Colors.white,
-                        fontSize: 8.5,
+                        fontSize: 8,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -393,7 +610,7 @@ class _WallpaperTile extends StatelessWidget {
                         'TOP',
                         style: AppTypography.monoSmall.copyWith(
                           color: Colors.black,
-                          fontSize: 8.5,
+                          fontSize: 8,
                           fontWeight: FontWeight.w800,
                         ),
                       ),

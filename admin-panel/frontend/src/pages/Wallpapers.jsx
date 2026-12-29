@@ -37,6 +37,7 @@ const Wallpapers = () => {
   const fileInputRef = useRef(null);
 
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [deviceFilter, setDeviceFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -47,6 +48,7 @@ const Wallpapers = () => {
   const [uploadPreview, setUploadPreview] = useState('');
   const [uploadTitle, setUploadTitle] = useState('');
   const [uploadCategory, setUploadCategory] = useState('Cars');
+  const [uploadDeviceType, setUploadDeviceType] = useState('mobile');
   const [uploadTeam, setUploadTeam] = useState('');
   const [uploadFeatured, setUploadFeatured] = useState(false);
   const [uploadPublished, setUploadPublished] = useState(true);
@@ -56,6 +58,7 @@ const Wallpapers = () => {
   const [editForm, setEditForm] = useState({
     title: '',
     category: 'Cars',
+    deviceType: 'mobile',
     team: '',
     isFeatured: false,
     isPublished: true,
@@ -78,11 +81,12 @@ const Wallpapers = () => {
   }, [uploadPreview]);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['wallpapers', categoryFilter, debouncedSearch, page],
+    queryKey: ['wallpapers', categoryFilter, deviceFilter, debouncedSearch, page],
     queryFn: () =>
       wallpapersApi
         .list({
           category: categoryFilter,
+          deviceType: deviceFilter,
           search: debouncedSearch || undefined,
           page,
           limit: 24,
@@ -127,6 +131,7 @@ const Wallpapers = () => {
     setUploadPreview('');
     setUploadTitle('');
     setUploadCategory('Cars');
+    setUploadDeviceType('mobile');
     setUploadTeam('');
     setUploadFeatured(false);
     setUploadPublished(true);
@@ -144,8 +149,15 @@ const Wallpapers = () => {
       return;
     }
     if (uploadPreview) URL.revokeObjectURL(uploadPreview);
+    const objectUrl = URL.createObjectURL(file);
     setUploadFile(file);
-    setUploadPreview(URL.createObjectURL(file));
+    setUploadPreview(objectUrl);
+    // Auto-detect Mobile (portrait) vs PC (landscape) from image dimensions
+    const probe = new Image();
+    probe.onload = () => {
+      setUploadDeviceType(probe.naturalWidth > probe.naturalHeight ? 'pc' : 'mobile');
+    };
+    probe.src = objectUrl;
     if (!uploadTitle.trim()) {
       const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
       setUploadTitle(cleanName.slice(0, 100));
@@ -161,6 +173,7 @@ const Wallpapers = () => {
     fd.append('image', uploadFile);
     fd.append('title', uploadTitle.trim());
     fd.append('category', uploadCategory);
+    fd.append('deviceType', uploadDeviceType);
     fd.append('team', uploadTeam.trim());
     fd.append('isFeatured', String(uploadFeatured));
     fd.append('isPublished', String(uploadPublished));
@@ -168,10 +181,12 @@ const Wallpapers = () => {
   };
 
   const openEdit = (w) => {
+    const inferred = w.deviceType || (w.width > w.height ? 'pc' : 'mobile');
     setEditing(w);
     setEditForm({
       title: w.title || '',
       category: w.category || 'Cars',
+      deviceType: inferred,
       team: w.team || '',
       isFeatured: Boolean(w.isFeatured),
       isPublished: w.isPublished !== false,
@@ -218,33 +233,56 @@ const Wallpapers = () => {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col md:flex-row gap-3">
-        <div className="flex gap-1.5 flex-wrap">
-          {['all', ...CATEGORIES].map((cat) => (
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { key: 'all', label: 'All Devices' },
+            { key: 'mobile', label: 'Mobile' },
+            { key: 'pc', label: 'PC / Desktop' },
+          ].map((d) => (
             <button
-              key={cat}
+              key={d.key}
               onClick={() => {
-                setCategoryFilter(cat);
+                setDeviceFilter(d.key);
                 setPage(1);
               }}
-              className={`px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-all
-                ${categoryFilter === cat
-                  ? 'bg-f1-red text-white shadow-red-glow'
-                  : 'bg-bg-elevated text-text-secondary border border-border hover:border-f1-red/30 hover:text-white'}`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide transition-all border
+                ${deviceFilter === d.key
+                  ? 'bg-f1-teal text-black border-f1-teal'
+                  : 'bg-bg-elevated text-text-secondary border-border hover:border-f1-teal/40 hover:text-white'}`}
             >
-              {cat}
+              {d.label}
             </button>
           ))}
         </div>
-        <div className="relative flex-1 min-w-[200px]">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search title or team..."
-            className="f1-input pl-9 py-2 text-sm"
-          />
+        <div className="flex flex-col md:flex-row gap-3">
+          <div className="flex gap-1.5 flex-wrap">
+            {['all', ...CATEGORIES].map((cat) => (
+              <button
+                key={cat}
+                onClick={() => {
+                  setCategoryFilter(cat);
+                  setPage(1);
+                }}
+                className={`px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wide transition-all
+                  ${categoryFilter === cat
+                    ? 'bg-f1-red text-white shadow-red-glow'
+                    : 'bg-bg-elevated text-text-secondary border border-border hover:border-f1-red/30 hover:text-white'}`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+          <div className="relative flex-1 min-w-[200px]">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search title or team..."
+              className="f1-input pl-9 py-2 text-sm"
+            />
+          </div>
         </div>
       </div>
 
@@ -266,7 +304,7 @@ const Wallpapers = () => {
               key={w._id}
               className="f1-card p-0 overflow-hidden border border-border hover:border-f1-red/40 transition-colors flex flex-col"
             >
-              <div className="relative aspect-[9/16] bg-bg-primary overflow-hidden group">
+              <div className={`relative ${(w.deviceType || (w.width > w.height ? 'pc' : 'mobile')) === 'pc' ? 'aspect-[16/9]' : 'aspect-[9/16]'} bg-bg-primary overflow-hidden group`}>
                 <img
                   src={w.thumbnailUrl || w.imageUrl}
                   alt={w.title}
@@ -274,6 +312,9 @@ const Wallpapers = () => {
                   loading="lazy"
                 />
                 <div className="absolute top-2 left-2 flex gap-1 flex-wrap">
+                  <span className="px-1.5 py-0.5 rounded bg-f1-teal/90 text-black text-[10px] font-black uppercase">
+                    {(w.deviceType || (w.width > w.height ? 'pc' : 'mobile')) === 'pc' ? 'PC' : 'MOBILE'}
+                  </span>
                   <span className="px-1.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-bold">
                     {resolutionBadge(w.width, w.height)}
                   </span>
@@ -402,15 +443,28 @@ const Wallpapers = () => {
                     required
                   />
                 </div>
-                <div>
-                  <label className="f1-label">Category</label>
-                  <select
-                    value={uploadCategory}
-                    onChange={(e) => setUploadCategory(e.target.value)}
-                    className="f1-select"
-                  >
-                    {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                  </select>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="f1-label">Category</label>
+                    <select
+                      value={uploadCategory}
+                      onChange={(e) => setUploadCategory(e.target.value)}
+                      className="f1-select"
+                    >
+                      {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="f1-label">Device Type</label>
+                    <select
+                      value={uploadDeviceType}
+                      onChange={(e) => setUploadDeviceType(e.target.value)}
+                      className="f1-select"
+                    >
+                      <option value="mobile">Mobile (Portrait)</option>
+                      <option value="pc">PC / Desktop (Landscape)</option>
+                    </select>
+                  </div>
                 </div>
                 <div>
                   <label className="f1-label">Team (optional)</label>
@@ -495,15 +549,28 @@ const Wallpapers = () => {
                   required
                 />
               </div>
-              <div>
-                <label className="f1-label">Category</label>
-                <select
-                  value={editForm.category}
-                  onChange={(e) => setEditForm((p) => ({ ...p, category: e.target.value }))}
-                  className="f1-select"
-                >
-                  {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="f1-label">Category</label>
+                  <select
+                    value={editForm.category}
+                    onChange={(e) => setEditForm((p) => ({ ...p, category: e.target.value }))}
+                    className="f1-select"
+                  >
+                    {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="f1-label">Device Type</label>
+                  <select
+                    value={editForm.deviceType}
+                    onChange={(e) => setEditForm((p) => ({ ...p, deviceType: e.target.value }))}
+                    className="f1-select"
+                  >
+                    <option value="mobile">Mobile (Portrait)</option>
+                    <option value="pc">PC / Desktop (Landscape)</option>
+                  </select>
+                </div>
               </div>
               <div>
                 <label className="f1-label">Team (optional)</label>

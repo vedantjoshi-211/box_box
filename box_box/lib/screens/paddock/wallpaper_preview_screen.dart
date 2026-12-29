@@ -120,6 +120,10 @@ class _WallpaperPreviewScreenState
           ),
         ),
       );
+    } on MissingPluginException {
+      _showError(
+        'Gallery saver plugin not registered in this build. Please stop and fully rebuild/reinstall the app (not Hot Reload).',
+      );
     } on GalException catch (e) {
       _showError('Could not save wallpaper: ${e.type.message}');
     } catch (e) {
@@ -152,7 +156,9 @@ class _WallpaperPreviewScreenState
   @override
   Widget build(BuildContext context) {
     final w = widget.wallpaper;
+    final fit = w.isPc ? BoxFit.contain : BoxFit.cover;
     final metaParts = <String>[
+      w.isPc ? 'PC' : 'MOBILE',
       if (w.team.isNotEmpty) w.team.toUpperCase(),
       w.category.toUpperCase(),
       if (w.width > 0 && w.height > 0) '${w.width}×${w.height}',
@@ -175,7 +181,7 @@ class _WallpaperPreviewScreenState
                 child: CachedNetworkImage(
                   imageUrl: w.imageUrl,
                   cacheManager: BoxBoxImageCache.mediaCache,
-                  fit: BoxFit.cover,
+                  fit: fit,
                   width: double.infinity,
                   height: double.infinity,
                   placeholder: (_, __) => Stack(
@@ -184,7 +190,7 @@ class _WallpaperPreviewScreenState
                       CachedNetworkImage(
                         imageUrl: w.thumbnailUrl,
                         cacheManager: BoxBoxImageCache.mediaCache,
-                        fit: BoxFit.cover,
+                        fit: fit,
                         errorWidget: (_, __, ___) => const SizedBox.shrink(),
                       ),
                       const Center(
@@ -238,6 +244,12 @@ class _WallpaperPreviewScreenState
                       onTap: () => Navigator.pop(context),
                     ),
                     const Spacer(),
+                    StitchBadge(
+                      label: w.isPc ? 'PC' : 'MOBILE',
+                      borderColor: AppColors.borderHighlight,
+                      textColor: Colors.white,
+                    ),
+                    const SizedBox(width: 6),
                     StitchBadge(
                       label: w.resolutionLabel,
                       borderColor: w.resolutionLabel == '4K'
