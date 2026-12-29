@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
+import '../../services/ad_service.dart';
 import '../../widgets/banner_ad_widget.dart';
 
 enum GameState {
@@ -39,6 +40,13 @@ class _ReactionTestScreenState extends State<ReactionTestScreen> {
   int _reactionTime = 0;
   String _ratingText = '';
   Color _ratingColor = Colors.white;
+  bool _isShowingRetryAd = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AdService.instance.preloadInterstitialAd();
+  }
 
   @override
   void dispose() {
@@ -94,9 +102,21 @@ class _ReactionTestScreenState extends State<ReactionTestScreen> {
   }
 
   void _handleTap() {
-    if (_gameState == GameState.idle || _gameState == GameState.finished || _gameState == GameState.falseStart) {
-      // Start a new game
+    if (_isShowingRetryAd) return;
+
+    if (_gameState == GameState.idle) {
+      // First run starts immediately
       _startSequence();
+    } else if (_gameState == GameState.finished || _gameState == GameState.falseStart) {
+      // Every re-test shows an interstitial ad first (falls through gracefully if unavailable)
+      _isShowingRetryAd = true;
+      AdService.instance.showForReactionRetry(
+        onComplete: () {
+          _isShowingRetryAd = false;
+          if (!mounted) return;
+          _startSequence();
+        },
+      );
     } else if (_gameState == GameState.sequence || _gameState == GameState.waiting) {
       // Tap too early -> Jump Start / False Start
       _sequenceTimer?.cancel();
@@ -525,7 +545,7 @@ class _ReactionTestScreenState extends State<ReactionTestScreen> {
         break;
       case GameState.finished:
       case GameState.falseStart:
-        text = 'Tap anywhere on screen to restart.';
+        text = 'Short ad plays before next test.';
         icon = Icons.refresh;
         break;
     }

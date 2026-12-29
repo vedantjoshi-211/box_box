@@ -60,9 +60,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void _onItemTapped(int index) {
     final current = ref.read(selectedTabProvider);
     HapticFeedback.lightImpact();
-    // Keep interstitial ad trigger when entering Results / Weekend Hub
-    if (index == 3 && current != 3) {
-      AdService.instance.showInterstitialAd(onAdDismissed: () {
+    if (index == 2 && current != 2) {
+      AdService.instance.showForStandings(onComplete: () {
+        if (mounted) {
+          ref.read(selectedTabProvider.notifier).setTab(2);
+        }
+      });
+    } else if (index == 3 && current != 3) {
+      AdService.instance.showForResults(onComplete: () {
         if (mounted) {
           ref.read(selectedTabProvider.notifier).setTab(3);
         }

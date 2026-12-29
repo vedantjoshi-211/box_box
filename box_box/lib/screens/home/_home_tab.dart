@@ -21,6 +21,7 @@ import '../../providers/notification_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/standings_provider.dart';
 import '../../providers/timezone_provider.dart';
+import '../../services/ad_service.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/banner_ad_widget.dart';
 import '../../widgets/common/offline_banner.dart';
@@ -201,33 +202,43 @@ class _HomeTabState extends ConsumerState<HomeTab> {
                       title: 'Driver Standings',
                       actionLabel: 'Full Tower →',
                       onActionTap: () {
-                        ref.read(standingsTabProvider.notifier).setTab(0);
-                        ref.read(selectedTabProvider.notifier).setTab(2);
+                        AdService.instance.showForStandings(
+                          onComplete: () {
+                            if (!mounted) return;
+                            ref.read(standingsTabProvider.notifier).setTab(0);
+                            ref.read(selectedTabProvider.notifier).setTab(2);
+                          },
+                        );
                       },
                     ),
                     const SizedBox(height: 10),
                     _buildDriverStandingsTower(driverStandingsAsync),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
+
+                    // Inline banner ad between Driver Standings and Constructors
+                    const Center(child: BannerAdWidget()),
+
+                    const SizedBox(height: 20),
 
                     // 3. CONSTRUCTORS (TOP 3)
                     StitchSectionHeader(
                       title: 'Constructors',
                       actionLabel: 'Compare →',
                       onActionTap: () {
-                        ref.read(standingsTabProvider.notifier).setTab(1);
-                        ref.read(selectedTabProvider.notifier).setTab(2);
+                        AdService.instance.showForStandings(
+                          onComplete: () {
+                            if (!mounted) return;
+                            ref.read(standingsTabProvider.notifier).setTab(1);
+                            ref.read(selectedTabProvider.notifier).setTab(2);
+                          },
+                        );
                       },
                     ),
                     const SizedBox(height: 10),
                     _buildConstructorsBars(constructorStandingsAsync),
 
-                    const SizedBox(height: 20),
-
-                    // Inline banner ad (sharp bordered slot)
-                    const Center(child: BannerAdWidget()),
-
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 24),
 
                     // 4. LATEST RESULT
                     _buildLatestResultSection(
@@ -1173,7 +1184,14 @@ class _HomeTabState extends ConsumerState<HomeTab> {
         ),
         const SizedBox(height: 10),
         GestureDetector(
-          onTap: () => ref.read(selectedTabProvider.notifier).setTab(3),
+          onTap: () {
+            AdService.instance.showForResults(
+              onComplete: () {
+                if (!mounted) return;
+                ref.read(selectedTabProvider.notifier).setTab(3);
+              },
+            );
+          },
           child: Container(
             decoration: BoxDecoration(
               color: AppColors.backgroundCard,

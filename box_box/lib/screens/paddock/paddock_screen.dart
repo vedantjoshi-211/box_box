@@ -169,7 +169,9 @@ class PaddockScreen extends StatelessWidget {
                     accent: AppColors.racingGold,
                     onTap: () => _open(context, const TeamRadioScreen()),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 16),
+                  const Center(child: BannerAdWidget()),
+                  const SizedBox(height: 16),
                   _buildGridTile(
                     context,
                     index: '03',
@@ -201,8 +203,6 @@ class PaddockScreen extends StatelessWidget {
                     onTap: () => _launchExternal('https://chat.whatsapp.com/KcUlGGAfQZy2DpBUVVOAEh'),
                   ),
 
-                  const SizedBox(height: 16),
-                  const Center(child: BannerAdWidget()),
                   const SizedBox(height: 20),
 
                   const StitchSectionHeader(title: 'Account & Info'),
