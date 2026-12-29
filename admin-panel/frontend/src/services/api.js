@@ -2,10 +2,9 @@ import axios from 'axios';
 import { auth } from './firebase';
 
 // Axios instance pointing to backend
+const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL
-    ? `${import.meta.env.VITE_API_URL}/api`
-    : '/api',
+  baseURL: rawApiUrl ? `${rawApiUrl}/api` : '/api',
   timeout: 30000,
   withCredentials: true,
 });
@@ -24,7 +23,7 @@ api.interceptors.request.use(async (config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    if (error.response?.status === 401 && window.location.pathname !== '/login') {
       // Token expired — redirect to login
       window.location.href = '/login';
     }

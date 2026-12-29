@@ -69,15 +69,22 @@ const AddNews = () => {
     mutationFn: (data) => isEdit ? newsApi.update(id, data) : newsApi.create(data),
     onSuccess: (res) => {
       const notifSent = res.data?.article?.notificationSent || res.data?.notification;
-      toast.success(
-        isEdit
-          ? 'Article updated!'
-          : notifSent
-          ? '🏎️ Article published & notification sent!'
-          : 'Article published!'
-      );
+      const notifError = res.data?.notificationError;
+      if (isEdit) {
+        toast.success('Article updated!');
+      } else if (notifError) {
+        toast.error(`Article published, but notification failed: ${notifError}`);
+      } else if (notifSent) {
+        toast.success('🏎️ Article published & notification sent!');
+      } else {
+        toast.success('Article published!');
+      }
       queryClient.invalidateQueries(['news']);
       queryClient.invalidateQueries(['newsStats']);
+      queryClient.invalidateQueries(['recentNews']);
+      queryClient.invalidateQueries(['notifications']);
+      queryClient.invalidateQueries(['notifStats']);
+      queryClient.invalidateQueries(['recentNotifs']);
       navigate('/news');
     },
     onError: (e) => toast.error(e.response?.data?.error || 'Save failed'),

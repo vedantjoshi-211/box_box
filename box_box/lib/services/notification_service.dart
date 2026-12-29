@@ -161,9 +161,9 @@ class NotificationService {
         );
 
         const channel = AndroidNotificationChannel(
-          'high_importance_channel',
-          'High Importance Notifications',
-          description: 'This channel is used for important notifications.',
+          'boxbox_notifications',
+          'BOX BOX Notifications',
+          description: 'Race alerts, breaking F1 news, and BOX BOX updates.',
           importance: Importance.high,
         );
         await _localNotifications
@@ -218,9 +218,9 @@ class NotificationService {
             body: body,
             notificationDetails: const NotificationDetails(
               android: AndroidNotificationDetails(
-                'high_importance_channel',
-                'High Importance Notifications',
-                channelDescription: 'This channel is used for important notifications.',
+                'boxbox_notifications',
+                'BOX BOX Notifications',
+                channelDescription: 'Race alerts, breaking F1 news, and BOX BOX updates.',
                 icon: '@mipmap/ic_launcher',
                 importance: Importance.high,
                 priority: Priority.high,
@@ -352,7 +352,8 @@ class NotificationService {
 
     const allowedRoutes = {
       '/home', '/news', '/news/detail',
-      '/schedule', '/race', '/standings', '/paddock',
+      '/schedule', '/calendar', '/race', '/results',
+      '/standings', '/paddock', '/more',
     };
 
     final route = (rawRoute != null && allowedRoutes.contains(rawRoute))

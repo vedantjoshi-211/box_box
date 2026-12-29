@@ -27,6 +27,7 @@ const sendNotification = async (payload) => {
     route: navigationRoute,
     click_action: 'FLUTTER_NOTIFICATION_CLICK',
     ...(newsId && { newsId: String(newsId) }),
+    ...(imageUrl && { imageUrl: String(imageUrl) }),
     ...(silent && { silent: 'true' }),
     timestamp: String(Date.now()),
   };
@@ -68,6 +69,8 @@ const sendNotification = async (payload) => {
           },
         }),
       };
+    } else {
+      message.android = { priority: 'normal' };
     }
 
     const response = await messaging.send(message);
@@ -79,11 +82,17 @@ const sendNotification = async (payload) => {
       notification: { title, body, ...(imageUrl && { imageUrl }) },
       data,
       android: {
-        notification: { channelId: 'boxbox_notifications', priority: 'high' },
+        notification: {
+          channelId: 'boxbox_notifications',
+          priority: 'high',
+          defaultSound: true,
+          ...(imageUrl && { imageUrl }),
+        },
         priority: 'high',
       },
       apns: {
         payload: { aps: { sound: 'default', badge: 1 } },
+        ...(imageUrl && { fcmOptions: { imageUrl } }),
       },
     };
 
@@ -110,6 +119,7 @@ const sendMulticastNotification = async (payload, tokens) => {
     route: navigationRoute,
     click_action: 'FLUTTER_NOTIFICATION_CLICK',
     ...(newsId && { newsId: String(newsId) }),
+    ...(imageUrl && { imageUrl: String(imageUrl) }),
     timestamp: String(Date.now()),
   };
 
@@ -118,11 +128,17 @@ const sendMulticastNotification = async (payload, tokens) => {
     notification: { title, body, ...(imageUrl && { imageUrl }) },
     data,
     android: {
-      notification: { channelId: 'boxbox_notifications', priority: 'high' },
+      notification: {
+        channelId: 'boxbox_notifications',
+        priority: 'high',
+        defaultSound: true,
+        ...(imageUrl && { imageUrl }),
+      },
       priority: 'high',
     },
     apns: {
       payload: { aps: { sound: 'default', badge: 1 } },
+      ...(imageUrl && { fcmOptions: { imageUrl } }),
     },
   };
 

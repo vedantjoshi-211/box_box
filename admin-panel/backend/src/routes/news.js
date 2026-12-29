@@ -213,11 +213,18 @@ router.post('/', validateNewsCreate, async (req, res) => {
         await Notification.create({
           title,
           body: summary || body.substring(0, 100),
+          imageUrl,
           navigationRoute: navigationRoute || '/news',
           linkedNewsId: article._id,
           type: 'news',
           status: 'failed',
           errorMessage: fcmError.message,
+          sentBy: req.user?.email || 'admin',
+        });
+
+        return res.status(201).json({
+          article,
+          notificationError: fcmError.message,
         });
       }
     }

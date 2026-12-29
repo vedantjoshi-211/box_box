@@ -9,7 +9,7 @@ import { newsApi } from '../services/api';
 import Pagination from '../components/Pagination';
 import toast from 'react-hot-toast';
 
-const CATEGORIES = ['all', 'Race', 'Tech', 'Transfer', 'General', 'Qualifying', 'Practice'];
+const CATEGORIES = ['all', 'Race', 'Tech', 'Transfer', 'General', 'Qualifying', 'Practice', 'Driver', 'Team'];
 
 const categoryBadge = {
   Race: 'badge-red',
@@ -18,6 +18,8 @@ const categoryBadge = {
   General: 'badge-grey',
   Qualifying: 'badge-gold',
   Practice: 'badge-grey',
+  Driver: 'badge-teal',
+  Team: 'badge-red',
 };
 
 const NewsManager = () => {
@@ -39,6 +41,7 @@ const NewsManager = () => {
       toast.success('Article deleted');
       queryClient.invalidateQueries(['news']);
       queryClient.invalidateQueries(['newsStats']);
+      queryClient.invalidateQueries(['recentNews']);
       setDeleteId(null);
     },
     onError: (e) => toast.error(e.response?.data?.error || 'Delete failed'),

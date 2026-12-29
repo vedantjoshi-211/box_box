@@ -23,8 +23,8 @@ const ImageUploader = ({ value, publicId, onChange, folder = 'boxbox/news', labe
       toast.error('Please select an image file');
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('Image must be under 10 MB');
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image must be under 5 MB');
       return;
     }
 
@@ -127,7 +127,7 @@ const ImageUploader = ({ value, publicId, onChange, folder = 'boxbox/news', labe
                 <p className="text-white font-semibold text-sm">
                   Drop image here or <span className="text-f1-red">browse</span>
                 </p>
-                <p className="text-text-tertiary text-xs mt-1">PNG, JPG, WebP · Max 10 MB</p>
+                <p className="text-text-tertiary text-xs mt-1">PNG, JPG, WebP, GIF · Max 5 MB</p>
               </div>
             </>
           )}

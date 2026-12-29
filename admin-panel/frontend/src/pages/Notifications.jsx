@@ -43,6 +43,7 @@ const Notifications = () => {
       setShowImage(false);
       queryClient.invalidateQueries(['notifications']);
       queryClient.invalidateQueries(['notifStats']);
+      queryClient.invalidateQueries(['recentNotifs']);
     },
     onError: (e) => toast.error(e.response?.data?.error || 'Send failed'),
   });
@@ -52,7 +53,10 @@ const Notifications = () => {
     onSuccess: () => {
       toast.success('Deleted');
       queryClient.invalidateQueries(['notifications']);
+      queryClient.invalidateQueries(['notifStats']);
+      queryClient.invalidateQueries(['recentNotifs']);
     },
+    onError: (e) => toast.error(e.response?.data?.error || 'Delete failed'),
   });
 
   const set = (field) => (e) =>
@@ -135,7 +139,13 @@ const Notifications = () => {
               <div>
                 <button
                   type="button"
-                  onClick={() => setShowImage(!showImage)}
+                  onClick={() => {
+                    const next = !showImage;
+                    setShowImage(next);
+                    if (!next) {
+                      setForm(prev => ({ ...prev, imageUrl: '', imagePublicId: '' }));
+                    }
+                  }}
                   className="flex items-center gap-2 text-text-secondary hover:text-white transition-colors text-sm font-semibold"
                 >
                   <Image size={14} />
@@ -229,6 +239,11 @@ const Notifications = () => {
                         </span>
                       </div>
                       <p className="text-text-tertiary text-xs truncate mt-0.5">{n.body}</p>
+                      {n.status === 'failed' && n.errorMessage && (
+                        <p className="text-red-400 text-[11px] mt-1 break-words">
+                          Error: {n.errorMessage}
+                        </p>
+                      )}
                       <div className="flex items-center gap-3 mt-2">
                         {n.navigationRoute && (
                           <code className="text-[10px] font-mono text-f1-teal bg-f1-teal/10 px-1.5 py-0.5 rounded">

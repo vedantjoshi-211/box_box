@@ -24,7 +24,7 @@ app.use(helmet());
 // Restrict to known frontend origins only — never use wildcard with credentials.
 const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173,https://f1-hub-rho-wheat.vercel.app')
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(
@@ -32,7 +32,8 @@ app.use(
     origin: (origin, callback) => {
       // Allow requests with no origin (e.g. mobile apps, curl, Postman in dev)
       if (!origin) return callback(null, true);
-      if (allowedOrigins.includes(origin)) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedOrigins.includes(normalized)) return callback(null, true);
       callback(new Error(`CORS: Origin '${origin}' not allowed`));
     },
     credentials: true,
@@ -114,6 +115,13 @@ app.use((err, req, res, next) => {
   // Handle CORS errors gracefully
   if (err.message && err.message.startsWith('CORS:')) {
     return res.status(403).json({ error: err.message });
+  }
+  // Handle Multer upload errors cleanly with 400
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({ error: 'Image must be under 5 MB' });
+  }
+  if (err.code === 'LIMIT_UNEXPECTED_FILE' || err.message?.startsWith('Invalid file type:')) {
+    return res.status(400).json({ error: err.message });
   }
   console.error('❌ Error:', err.stack);
   res.status(err.status || 500).json({

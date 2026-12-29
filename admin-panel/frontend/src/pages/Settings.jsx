@@ -185,9 +185,9 @@ CLOUDINARY_API_SECRET=your_api_secret`}
           {[
             'Go to Firebase Console → Project Settings → Service Accounts',
             'Click "Generate new private key"',
-            'Download the JSON file',
-            'Save it as backend/serviceAccountKey.json',
-            'Add your admin UID to backend/.env as ADMIN_UID',
+            'Download the JSON file and minify it to a single line',
+            'Set it on Render as FIREBASE_SERVICE_ACCOUNT_JSON (or backend/serviceAccountKey.json for local dev only)',
+            'Add your admin UID to Render & backend/.env as ADMIN_UID',
           ].map((step, i) => (
             <li key={i} className="flex items-start gap-2.5">
               <span className="w-5 h-5 rounded-full bg-f1-red/20 border border-f1-red/30 text-f1-red text-xs

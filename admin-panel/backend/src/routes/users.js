@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { authMiddleware } = require('../middleware/authMiddleware');
+const { authMiddleware, admin } = require('../middleware/authMiddleware');
 const User = require('../models/User');
 const { validateUserRegister } = require('../middleware/validationMiddleware');
 
@@ -117,7 +117,6 @@ router.get('/stats', authMiddleware, async (req, res) => {
 
     let total = 0;
     try {
-      const admin = require('firebase-admin');
       if (admin.apps.length > 0) {
         const listUsersResult = await admin.auth().listUsers();
         total = listUsersResult.users.length;
