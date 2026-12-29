@@ -23,7 +23,7 @@ class TechCard extends StatelessWidget {
             topLeft: Radius.circular(12),
             bottomRight: Radius.circular(12),
           ),
-          side: BorderSide(color: AppColors.borderHighlight.withOpacity(0.5), width: 1),
+          side: BorderSide(color: AppColors.borderHighlight.withValues(alpha: 0.5), width: 1),
         ),
       ),
       child: Stack(

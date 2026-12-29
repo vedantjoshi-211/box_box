@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:timeago/timeago.dart' as timeago;
+import '../../core/caching/image_cache_manager.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/news_model.dart';
+import '../../widgets/common/stitch_primitives.dart';
 
 class NewsDetailScreen extends StatelessWidget {
   final NewsModel news;
@@ -17,31 +19,50 @@ class NewsDetailScreen extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            backgroundColor: AppColors.backgroundPrimary,
+            backgroundColor: Colors.black,
             expandedHeight: 250,
             pinned: true,
+            leading: Padding(
+              padding: const EdgeInsets.all(8),
+              child: StitchIconButton(
+                icon: Icons.arrow_back,
+                tooltip: 'Back',
+                onTap: () => Navigator.pop(context),
+              ),
+            ),
             actions: [
-              IconButton(
-                icon: const Icon(Icons.share),
-                onPressed: () {
-                  Share.share(
-                    '${news.title}\n\n'
-                    'Read more on BOX BOX — your ultimate motorsport companion app!\n\n'
-                    '📱 Download BOX BOX on Android:\n'
-                    'https://play.google.com/store/apps/details?id=com.vedant.boxbox',
-                  );
-                },
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: StitchIconButton(
+                  icon: Icons.share_outlined,
+                  tooltip: 'Share',
+                  onTap: () {
+                    Share.share(
+                      '${news.title}\n\n'
+                      'Read more on BOX BOX — your ultimate motorsport companion app!\n\n'
+                      '📱 Download BOX BOX on Android:\n'
+                      'https://play.google.com/store/apps/details?id=com.vedant.boxbox',
+                    );
+                  },
+                ),
               ),
             ],
             flexibleSpace: FlexibleSpaceBar(
               background: news.imageUrl != null && news.imageUrl!.isNotEmpty
                   ? CachedNetworkImage(
                       imageUrl: news.imageUrl!,
+                      cacheManager: BoxBoxImageCache.mediaCache,
                       fit: BoxFit.cover,
-                      placeholder: (context, url) => Container(color: AppColors.divider),
-                      errorWidget: (context, url, error) => Container(color: AppColors.divider, child: const Icon(Icons.image_not_supported)),
+                      placeholder: (_, __) => Container(color: AppColors.backgroundElevated),
+                      errorWidget: (_, __, ___) => Image.asset(
+                        'assets/images/hero_f1.png',
+                        fit: BoxFit.cover,
+                      ),
                     )
-                  : Container(color: AppColors.divider, child: const Icon(Icons.article, size: 50)),
+                  : Image.asset(
+                      'assets/images/hero_f1.png',
+                      fit: BoxFit.cover,
+                    ),
             ),
           ),
           SliverToBoxAdapter(
@@ -54,26 +75,69 @@ class NewsDetailScreen extends StatelessWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(color: AppColors.f1Red.withOpacity(0.2), borderRadius: BorderRadius.zero),
-                        child: Text(news.category.toUpperCase(), style: AppTypography.labelSmall.copyWith(color: AppColors.f1Red)),
+                        decoration: BoxDecoration(
+                          color: AppColors.f1Red.withValues(alpha: 0.2),
+                          border: Border.all(color: AppColors.f1Red, width: 1),
+                        ),
+                        child: Text(
+                          news.category.toUpperCase(),
+                          style: AppTypography.monoSmall.copyWith(
+                            color: AppColors.f1Red,
+                            fontSize: 10,
+                          ),
+                        ),
                       ),
                       const Spacer(),
-                      Text(timeago.format(news.createdAt), style: const TextStyle(color: AppColors.textTertiary)),
+                      Text(
+                        timeago.format(news.createdAt).toUpperCase(),
+                        style: AppTypography.monoSmall.copyWith(
+                          color: AppColors.textSecondary,
+                          fontSize: 10,
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Text(news.title, style: AppTypography.displayMedium.copyWith(fontSize: 24, height: 1.2)),
-                  const SizedBox(height: 12),
-                  if (news.author != null && news.author!.isNotEmpty)
-                    Text('By ${news.author}', style: AppTypography.labelMedium.copyWith(color: AppColors.textSecondary)),
-                  const SizedBox(height: 24),
+                  Text(
+                    news.title.toUpperCase(),
+                    style: AppTypography.headlineLarge.copyWith(
+                      fontSize: 28,
+                      height: 1.08,
+                      color: Colors.white,
+                    ),
+                  ),
+                  if (news.author != null && news.author!.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      'BY ${news.author!.toUpperCase()}',
+                      style: AppTypography.monoSmall.copyWith(
+                        color: AppColors.racingGold,
+                        fontSize: 10.5,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  const Divider(color: AppColors.border),
+                  const SizedBox(height: 20),
                   if (news.summary.isNotEmpty) ...[
-                    Text(news.summary, style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary, fontWeight: FontWeight.bold, fontStyle: FontStyle.italic)),
-                    const SizedBox(height: 24),
+                    Text(
+                      news.summary,
+                      style: AppTypography.bodyLarge.copyWith(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                        fontStyle: FontStyle.italic,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                   ],
                   Text(
                     news.body,
-                    style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary, height: 1.6),
+                    style: AppTypography.bodyLarge.copyWith(
+                      color: const Color(0xFFD6D4CF),
+                      fontWeight: FontWeight.w400,
+                      height: 1.65,
+                    ),
                   ),
                   const SizedBox(height: 40),
                 ],

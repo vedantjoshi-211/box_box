@@ -412,6 +412,42 @@ class OfflineStandingsRepository {
         .toList());
   }
 
+  /// Counts race wins strictly from locally cached completed-race position
+  /// snapshots (zero extra API requests, 100% offline-safe).
+  Future<Map<int, int>> _computeCachedWins(int year) async {
+    final sessions = await db.getSessionsForYear(year);
+    final now = getAppNow();
+    final wins = <int, int>{};
+    for (final s in sessions) {
+      if (s.isSeedData ||
+          s.isCancelled ||
+          s.sessionName.toLowerCase().trim() != 'race' ||
+          s.dateEndUtc == null ||
+          !s.dateEndUtc!.toUtc().isBefore(now)) {
+        continue;
+      }
+      final snap = await db.getSnapshot(s.sessionKey, 'positions');
+      if (snap == null) continue;
+      try {
+        final list = (jsonDecode(snap.payloadJson) as List).cast<Map<String, dynamic>>();
+        final latest = <int, PositionModel>{};
+        for (final row in list) {
+          final p = PositionModel.fromJson(row);
+          final ex = latest[p.driverNumber];
+          if (ex == null || (p.date?.isAfter(ex.date ?? DateTime(0)) ?? false)) {
+            latest[p.driverNumber] = p;
+          }
+        }
+        final winner = latest.values.where((p) => p.position == 1).toList();
+        if (winner.isNotEmpty) {
+          final num = winner.first.driverNumber;
+          wins[num] = (wins[num] ?? 0) + 1;
+        }
+      } catch (_) {}
+    }
+    return wins;
+  }
+
   Future<int?> _latestCompletedRaceKey(int year) async {
     final sessions = await db.getSessionsForYear(year);
     final now = getAppNow();
@@ -523,6 +559,7 @@ class OfflineStandingsRepository {
           throw Exception(validated.reason ?? 'Invalid driver standings');
         }
 
+        final driverWins = await _computeCachedWins(year);
         final driverMap = {for (final d in cachedDrivers) d.driverNumber: d};
         final rows = <DriverStandingsTableCompanion>[];
         for (final row in validated.data!) {
@@ -538,7 +575,7 @@ class OfflineStandingsRepository {
             permanentNumber: num.toString(),
             position: pos.toString(),
             points: _fmtPts(row['points_current']),
-            wins: const Value('0'),
+            wins: Value('${driverWins[num] ?? 0}'),
             driverId: Value(info.nameAcronym.toLowerCase()),
             givenName: Value(info.firstName),
             familyName: Value(info.lastName.isNotEmpty ? info.lastName : info.fullName),

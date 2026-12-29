@@ -1355,12 +1355,12 @@ class _PitwallCountdownBannerState
             ),
             borderRadius: BorderRadius.zero,
             border: Border.all(
-              color: AppColors.f1Red.withOpacity(0.6),
+              color: AppColors.f1Red.withValues(alpha: 0.6),
               width: 1.5,
             ),
             boxShadow: [
               BoxShadow(
-                color: AppColors.f1Red.withOpacity(0.2),
+                color: AppColors.f1Red.withValues(alpha: 0.2),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -1415,9 +1415,9 @@ class _PitwallCountdownBannerState
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.3),
+                  color: Colors.black.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.zero,
-                  border: Border.all(color: Colors.white.withOpacity(0.08)),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                 ),
                 child: Row(
                   children: [

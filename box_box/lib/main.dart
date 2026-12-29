@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/network/api_config.dart';
-import 'core/caching/cache_service.dart';
 import 'core/sync/sync_manager.dart';
 
 import 'core/utils/riverpod_observer.dart';
@@ -46,13 +45,6 @@ void main() async {
     await SyncManager.instance.initialize();
   } catch (e) {
     debugPrint('⚠️ SyncManager init error: $e');
-  }
-
-  // Keep legacy Hive cache initialized cleanly for compatibility
-  try {
-    await CacheService.instance.initialize();
-  } catch (e) {
-    debugPrint('⚠️ CacheService init error: $e');
   }
 
   try {

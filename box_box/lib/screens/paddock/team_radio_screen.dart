@@ -69,10 +69,10 @@ class _TeamRadioScreenState extends State<TeamRadioScreen> with SingleTickerProv
     'LEC': {'surname': 'LECLERC', 'fullname': 'CHARLES LECLERC', 'team': 'FERRARI', 'number': '16'},
     'HAM': {'surname': 'HAMILTON', 'fullname': 'LEWIS HAMILTON', 'team': 'FERRARI', 'number': '44'},
     // McLaren
-    'NOR': {'surname': 'NORRIS', 'fullname': 'LANDO NORRIS', 'team': 'MCLAREN', 'number': '4'},
+    'NOR': {'surname': 'NORRIS', 'fullname': 'LANDO NORRIS', 'team': 'MCLAREN', 'number': '1'},
     'PIA': {'surname': 'PIASTRI', 'fullname': 'OSCAR PIASTRI', 'team': 'MCLAREN', 'number': '81'},
     // Red Bull
-    'VER': {'surname': 'VERSTAPPEN', 'fullname': 'MAX VERSTAPPEN', 'team': 'RED BULL', 'number': '1'},
+    'VER': {'surname': 'VERSTAPPEN', 'fullname': 'MAX VERSTAPPEN', 'team': 'RED BULL', 'number': '3'},
     'HAD': {'surname': 'HADJAR', 'fullname': 'ISACK HADJAR', 'team': 'RED BULL', 'number': '6'},
     // Racing Bulls
     'LAW': {'surname': 'LAWSON', 'fullname': 'LIAM LAWSON', 'team': 'RACING BULLS', 'number': '30'},
@@ -82,7 +82,7 @@ class _TeamRadioScreenState extends State<TeamRadioScreen> with SingleTickerProv
     'ALB': {'surname': 'ALBON', 'fullname': 'ALEXANDER ALBON', 'team': 'WILLIAMS', 'number': '23'},
     // Aston Martin
     'ALO': {'surname': 'ALONSO', 'fullname': 'FERNANDO ALONSO', 'team': 'ASTON MARTIN', 'number': '14'},
-    'STR': {'surname': 'STRALL', 'fullname': 'LANCE STROLL', 'team': 'ASTON MARTIN', 'number': '18'},
+    'STR': {'surname': 'STROLL', 'fullname': 'LANCE STROLL', 'team': 'ASTON MARTIN', 'number': '18'},
     // Alpine
     'GAS': {'surname': 'GASLY', 'fullname': 'PIERRE GASLY', 'team': 'ALPINE', 'number': '10'},
     'COL': {'surname': 'COLAPINTO', 'fullname': 'FRANCO COLAPINTO', 'team': 'ALPINE', 'number': '43'},

@@ -11,6 +11,8 @@ final dioProvider = Provider<Dio>((ref) {
 class DioClient {
   static const String _defaultUrl = 'https://api.openf1.org/v1/';
   static const String baseUrl = String.fromEnvironment('OPENF1_BASE_URL', defaultValue: _defaultUrl);
+  // Optional sponsor OAuth2 token for real-time live timing (free tier needs none)
+  static const String _openF1Token = String.fromEnvironment('OPENF1_TOKEN', defaultValue: '');
   static Dio? _instance;
 
   static Dio getInstance() {
@@ -18,11 +20,12 @@ class DioClient {
 
     _instance = Dio(BaseOptions(
       baseUrl: baseUrl,
-      // Render free tier can take up to 30s to cold-start — we give it time.
-      connectTimeout: const Duration(seconds: 30),
-      receiveTimeout: const Duration(seconds: 30),
+      // Give cold-starts/slow networks reasonable time without hanging forever
+      connectTimeout: const Duration(seconds: 25),
+      receiveTimeout: const Duration(seconds: 25),
       headers: {
         'Accept': 'application/json',
+        if (_openF1Token.isNotEmpty) 'Authorization': 'Bearer $_openF1Token',
       },
     ));
 

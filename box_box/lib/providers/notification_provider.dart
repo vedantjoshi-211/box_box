@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../core/database/app_database.dart';
 import '../core/network/api_config.dart';
 import '../models/notification_model.dart';
 
@@ -48,26 +49,49 @@ class NotificationNotifier extends AsyncNotifier<List<NotificationModel>> {
       debugPrint('⚠️ Error loading local FCM notifications: $e');
     }
 
-    // 2. Fetch from backend API
+    // 2. Fetch from backend API and persist locally in Drift app_state for offline viewing
+    const cacheKey = 'cached_notifications_json';
     try {
       final url = '${ApiConfig.backendUrl}/api/notifications/public';
       final response = await http
           .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 5));
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final List rawNotifs = data['notifications'] ?? [];
+        if (rawNotifs.isNotEmpty) {
+          await AppDatabase.instance.setAppState(cacheKey, jsonEncode(rawNotifs));
+        }
         for (var json in rawNotifs) {
           final notif = NotificationModel.fromJson(json);
-          // Avoid duplicate items
-          if (!combinedNotifs.any((existing) => existing.id == notif.id || (existing.title == notif.title && existing.body == notif.body))) {
+          if (!combinedNotifs.any((existing) =>
+              existing.id == notif.id ||
+              (existing.title == notif.title && existing.body == notif.body))) {
             combinedNotifs.add(notif);
           }
         }
+      } else {
+        throw Exception('Notifications HTTP ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('⚠️ Backend notification fetch skipped/error: $e');
+      debugPrint('⚠️ Backend notification fetch offline/error, reading Drift cache: $e');
+      try {
+        final cachedStr = await AppDatabase.instance.getAppState(cacheKey);
+        if (cachedStr != null && cachedStr.isNotEmpty) {
+          final List rawCached = jsonDecode(cachedStr);
+          for (var json in rawCached) {
+            if (json is Map<String, dynamic>) {
+              final notif = NotificationModel.fromJson(json);
+              if (!combinedNotifs.any((existing) =>
+                  existing.id == notif.id ||
+                  (existing.title == notif.title && existing.body == notif.body))) {
+                combinedNotifs.add(notif);
+              }
+            }
+          }
+        }
+      } catch (_) {}
     }
 
     // 3. Apply read status from SharedPreferences (UID-scoped)

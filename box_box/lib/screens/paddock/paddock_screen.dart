@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/banner_ad_widget.dart';
@@ -14,7 +15,7 @@ import 'reaction_test_screen.dart';
 import 'team_radio_screen.dart';
 import 'wallpapers_screen.dart';
 
-/// MORE / Paddock Hub — connects every secondary screen in the app
+/// PADDOCK CLUB Hub — connects every secondary screen in the app
 /// using the sharp 0px Stitch motorsport telemetry aesthetic.
 class PaddockScreen extends StatelessWidget {
   const PaddockScreen({super.key});
@@ -30,7 +31,7 @@ class PaddockScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: const BoxDecoration(
-                color: AppColors.backgroundPrimary,
+                color: Colors.black,
                 border: Border(
                   bottom: BorderSide(color: AppColors.border, width: 2),
                 ),
@@ -183,9 +184,10 @@ class PaddockScreen extends StatelessWidget {
                     context,
                     index: '04',
                     title: 'F1 WALLPAPERS',
-                    subtitle: 'Download high-res racing backgrounds',
+                    subtitle: 'Curated high-res team wallpaper packs',
                     icon: Icons.wallpaper_outlined,
                     accent: AppColors.tealAccent,
+                    badgeLabel: 'SOON',
                     onTap: () => _open(context, const WallpapersScreen()),
                   ),
                   const SizedBox(height: 8),
@@ -216,7 +218,7 @@ class PaddockScreen extends StatelessWidget {
                         _buildRowLink(
                           context,
                           icon: Icons.person_outline,
-                          label: 'PROFILE & TIMEZONE',
+                          label: 'PROFILE, TIMEZONE & SETTINGS',
                           onTap: () => _open(context, const ProfileScreen()),
                           showDivider: true,
                         ),
@@ -246,20 +248,28 @@ class PaddockScreen extends StatelessWidget {
                   ),
 
                   const SizedBox(height: 22),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const CheckeredSquare(size: 12),
-                      const SizedBox(width: 8),
-                      Text(
-                        'BOX BOX • V1.0.0',
-                        style: AppTypography.monoSmall.copyWith(
-                          color: AppColors.textTertiary,
-                          fontSize: 10,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                    ],
+                  FutureBuilder<PackageInfo>(
+                    future: PackageInfo.fromPlatform(),
+                    builder: (_, snap) {
+                      final version = snap.data != null
+                          ? 'V${snap.data!.version}'
+                          : 'V1.0.0';
+                      return Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const CheckeredSquare(size: 12),
+                          const SizedBox(width: 8),
+                          Text(
+                            'BOX BOX • $version',
+                            style: AppTypography.monoSmall.copyWith(
+                              color: AppColors.textTertiary,
+                              fontSize: 10,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),
@@ -278,6 +288,7 @@ class PaddockScreen extends StatelessWidget {
     required IconData icon,
     required Color accent,
     required VoidCallback onTap,
+    String? badgeLabel,
   }) {
     return GestureDetector(
       onTap: onTap,
@@ -310,12 +321,28 @@ class PaddockScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '$index  $title',
-                              style: AppTypography.titleMedium.copyWith(
-                                fontSize: 13.5,
-                                letterSpacing: 0.4,
-                              ),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    '$index  $title',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AppTypography.titleMedium.copyWith(
+                                      fontSize: 13.5,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ),
+                                if (badgeLabel != null) ...[
+                                  const SizedBox(width: 6),
+                                  StitchBadge(
+                                    label: badgeLabel,
+                                    borderColor: AppColors.tealAccent,
+                                    textColor: AppColors.tealAccent,
+                                  ),
+                                ],
+                              ],
                             ),
                             const SizedBox(height: 2),
                             Text(

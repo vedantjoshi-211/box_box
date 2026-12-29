@@ -6,26 +6,39 @@
 // =============================================================================
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:timeago/timeago.dart' as timeago;
+import '../../core/caching/image_cache_manager.dart';
+import '../../core/sync/sync_manager.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/time_utils.dart';
+import '../../providers/timezone_provider.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/common/stitch_primitives.dart';
 import '../auth/login_screen.dart';
 import 'privacy_policy_screen.dart';
 import 'terms_conditions_screen.dart';
 import 'contact_us_screen.dart';
 
-class ProfileScreen extends StatefulWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateMixin {
+class _ProfileScreenState extends ConsumerState<ProfileScreen>
+    with TickerProviderStateMixin {
   late AnimationController _fadeController;
   late Animation<double> _fadeAnim;
   bool _isSigningOut = false;
+  bool _notificationsEnabled = true;
+  String _appVersion = '1.0.0';
 
   @override
   void initState() {
@@ -33,6 +46,91 @@ class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateM
     _fadeController = AnimationController(vsync: this, duration: const Duration(milliseconds: 600));
     _fadeAnim = CurvedAnimation(parent: _fadeController, curve: Curves.easeOut);
     _fadeController.forward();
+    _loadPrefsAndInfo();
+  }
+
+  Future<void> _loadPrefsAndInfo() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final settings = await FirebaseMessaging.instance.getNotificationSettings();
+      if (!mounted) return;
+      setState(() {
+        _appVersion = info.version;
+        _notificationsEnabled =
+            settings.authorizationStatus == AuthorizationStatus.authorized ||
+            settings.authorizationStatus == AuthorizationStatus.provisional;
+      });
+    } catch (_) {}
+  }
+
+  void _showTimezonePicker() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.backgroundCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.zero,
+        side: BorderSide(color: AppColors.border, width: 1.5),
+      ),
+      builder: (ctx) => Consumer(
+        builder: (_, ref, __) {
+          final current = ref.watch(timezoneProvider);
+          final nowUtc = getAppNow();
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: const BoxDecoration(
+                    color: Colors.black,
+                    border: Border(bottom: BorderSide(color: AppColors.border, width: 1.5)),
+                  ),
+                  child: Text('SELECT TIMEZONE', style: AppTypography.headlineSmall),
+                ),
+                ...AppTimezone.values.map((tz) {
+                  final selected = tz == current;
+                  return ListTile(
+                    onTap: () {
+                      ref.read(timezoneProvider.notifier).setTimezone(tz);
+                      Navigator.pop(ctx);
+                    },
+                    title: Text(
+                      tz.displayName.toUpperCase(),
+                      style: AppTypography.titleMedium.copyWith(
+                        color: selected ? AppColors.racingGold : Colors.white,
+                      ),
+                    ),
+                    subtitle: Text(
+                      tz.tzName ?? 'Device local timezone',
+                      style: AppTypography.monoSmall.copyWith(fontSize: 10),
+                    ),
+                    trailing: Text(
+                      formatDateTimeInZone(nowUtc, tz, 'EEE HH:mm').toUpperCase(),
+                      style: AppTypography.monoSmall.copyWith(
+                        color: selected ? AppColors.racingGold : AppColors.textSecondary,
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _clearImageCache() async {
+    await BoxBoxImageCache.clearAll();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Image cache cleared'),
+        backgroundColor: AppColors.backgroundElevated,
+        duration: Duration(seconds: 2),
+      ),
+    );
   }
 
   @override
@@ -223,6 +321,114 @@ class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateM
 
                     const SizedBox(height: 16),
 
+                    // Preferences & Storage Card
+                    _buildSectionCard(
+                      title: 'PREFERENCES & DATA',
+                      icon: Icons.tune,
+                      children: [
+                        InkWell(
+                          onTap: _showTimezonePicker,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  color: AppColors.racingGold.withValues(alpha: 0.14),
+                                  child: const Icon(Icons.public, color: AppColors.racingGold, size: 18),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Session Timezone', style: AppTypography.titleMedium),
+                                      Text(
+                                        ref.watch(timezoneProvider).displayName.toUpperCase(),
+                                        style: AppTypography.monoSmall.copyWith(
+                                          color: AppColors.racingGold,
+                                          fontSize: 10.5,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(Icons.arrow_forward_ios, size: 14, color: AppColors.textTertiary),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const Divider(color: AppColors.divider, height: 1),
+                        InkWell(
+                          onTap: () => openAppSettings(),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  color: AppColors.f1Red.withValues(alpha: 0.14),
+                                  child: const Icon(Icons.notifications_outlined, color: AppColors.f1Red, size: 18),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Race Alerts', style: AppTypography.titleMedium),
+                                      Text(
+                                        _notificationsEnabled ? 'Enabled — tap to manage' : 'Blocked — tap to enable',
+                                        style: AppTypography.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                StitchBadge(
+                                  label: _notificationsEnabled ? 'ON' : 'OFF',
+                                  borderColor: _notificationsEnabled ? AppColors.tealAccent : AppColors.f1Red,
+                                  textColor: _notificationsEnabled ? AppColors.tealAccent : AppColors.f1Red,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const Divider(color: AppColors.divider, height: 1),
+                        InkWell(
+                          onTap: _clearImageCache,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  color: AppColors.backgroundElevated,
+                                  child: const Icon(Icons.cleaning_services_outlined, color: AppColors.textSecondary, size: 18),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text('Clear Image Cache', style: AppTypography.titleMedium),
+                                      Text(
+                                        SyncManager.instance.lastOverallSyncUtc != null
+                                            ? 'Last synced ${timeago.format(SyncManager.instance.lastOverallSyncUtc!.toLocal())}'
+                                            : 'Offline data stored locally',
+                                        style: AppTypography.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(Icons.delete_outline, size: 18, color: AppColors.textSecondary),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 16),
+
                     // Legal Card
                     _buildSectionCard(
                       title: 'LEGAL',
@@ -356,7 +562,7 @@ class _ProfileScreenState extends State<ProfileScreen> with TickerProviderStateM
                     const SizedBox(height: 10),
 
                     Text(
-                      'BOX BOX  v1.0.0',
+                      'BOX BOX  v$_appVersion',
                       style: AppTypography.labelSmall.copyWith(color: AppColors.textTertiary),
                     ),
                     const SizedBox(height: 6),

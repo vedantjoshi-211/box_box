@@ -43,11 +43,27 @@ class _HomeTabState extends ConsumerState<HomeTab> {
   late Timer _timer;
   DateTime _now = getAppNow();
 
+  int _lastCheckedMinute = -1;
+
   @override
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() => _now = getAppNow());
+      if (!mounted) return;
+      final now = getAppNow();
+      setState(() => _now = now);
+      // Auto-rollover Next GP / Countdown if the app stays open across a race end
+      if (now.minute != _lastCheckedMinute) {
+        _lastCheckedMinute = now.minute;
+        final currentRace = ref.read(nextRaceSessionProvider).asData?.value;
+        final raceEnd = currentRace?.dateEnd ??
+            currentRace?.dateStart?.add(const Duration(hours: 3));
+        if (raceEnd != null && now.isAfter(raceEnd)) {
+          ref.invalidate(nextMeetingProvider);
+          ref.invalidate(nextRaceSessionProvider);
+          ref.invalidate(latestSessionProvider);
+        }
+      }
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkNotificationPermission();
@@ -258,12 +274,15 @@ class _HomeTabState extends ConsumerState<HomeTab> {
       ),
       child: Row(
         children: [
-          Image.asset(
-            'assets/images/logo.png',
-            height: 34,
-            fit: BoxFit.contain,
+          Flexible(
+            child: Image.asset(
+              'assets/images/logo.png',
+              height: 34,
+              fit: BoxFit.contain,
+              alignment: Alignment.centerLeft,
+            ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           // Timezone selector button
           GestureDetector(
             onTap: _showTimezonePicker,

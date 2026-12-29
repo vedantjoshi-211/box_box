@@ -37,7 +37,7 @@ class SessionTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         color: session.isLive
-            ? AppColors.f1Red.withOpacity(0.1)
+            ? AppColors.f1Red.withValues(alpha: 0.1)
             : AppColors.backgroundCard,
         border: Border(
           left: BorderSide(
@@ -53,7 +53,7 @@ class SessionTile extends StatelessWidget {
             width: 52,
             padding: const EdgeInsets.symmetric(vertical: 4),
             decoration: BoxDecoration(
-              color: statusColor.withOpacity(0.15),
+              color: statusColor.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(

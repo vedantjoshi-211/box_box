@@ -1,12 +1,6 @@
-// =============================================================================
-// BOX BOX — Curated Racing Wallpapers Screen
-// =============================================================================
-// Placeholder screen for team-categorized wallpapers coming in the next update.
-// =============================================================================
-
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/common/stitch_primitives.dart';
 
 class WallpapersScreen extends StatelessWidget {
   const WallpapersScreen({super.key});
@@ -15,88 +9,110 @@ class WallpapersScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.backgroundPrimary,
-      appBar: AppBar(
-        backgroundColor: AppColors.backgroundPrimary,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.textPrimary, size: 20),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: Text(
-          'F1 WALLPAPERS',
-          style: GoogleFonts.titilliumWeb(
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
-            letterSpacing: 1.5,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.divider),
-        ),
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
-            decoration: BoxDecoration(
-              color: AppColors.backgroundCard,
-              borderRadius: BorderRadius.zero,
-              border: Border.all(color: AppColors.borderHighlight, width: 1.5),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: const BoxDecoration(
+                color: Colors.black,
+                border: Border(
+                  bottom: BorderSide(color: AppColors.border, width: 2),
+                ),
+              ),
+              child: Row(
+                children: [
+                  StitchIconButton(
+                    icon: Icons.arrow_back,
+                    tooltip: 'Back',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'PADDOCK CLUB',
+                          style: AppTypography.monoSmall.copyWith(
+                            color: AppColors.racingGold,
+                            fontSize: 9.5,
+                          ),
+                        ),
+                        Text(
+                          'F1 WALLPAPERS',
+                          style: AppTypography.displayMedium.copyWith(fontSize: 28),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const StitchBadge(
+                    label: 'COMING SOON',
+                    borderColor: AppColors.tealAccent,
+                    textColor: AppColors.tealAccent,
+                  ),
+                ],
+              ),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Icon with glow
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.tealAccent.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.wallpaper,
-                    color: AppColors.tealAccent,
-                    size: 40,
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.backgroundCard,
+                      border: Border.all(color: AppColors.borderHighlight, width: 1.5),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Image.asset(
+                          'assets/images/hero_f1.png',
+                          height: 170,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            children: [
+                              Text(
+                                'TEAM WALLPAPER PACKS',
+                                style: AppTypography.headlineMedium.copyWith(
+                                  fontSize: 24,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'DROPPING IN THE NEXT UPDATE',
+                                style: AppTypography.monoSmall.copyWith(
+                                  color: AppColors.tealAccent,
+                                  fontSize: 10.5,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              const Divider(color: AppColors.divider),
+                              const SizedBox(height: 14),
+                              Text(
+                                'We are curating high-resolution dark-mode livery and circuit wallpapers organized by team and Grand Prix.',
+                                textAlign: TextAlign.center,
+                                style: AppTypography.bodyMedium.copyWith(
+                                  height: 1.5,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 24),
-                // Heading
-                Text(
-                  'WALLPAPER CATEGORIES',
-                  style: GoogleFonts.titilliumWeb(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                Text(
-                  'COMING SOON',
-                  style: GoogleFonts.titilliumWeb(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.tealAccent,
-                    letterSpacing: 2.0,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Divider(color: AppColors.divider),
-                const SizedBox(height: 16),
-                // Subtext description
-                Text(
-                  'We are currently compiling high-resolution collections categorized by your favorite F1 teams. Wallpapers will become available in the next release.',
-                  textAlign: TextAlign.center,
-                  style: AppTypography.bodyMedium.copyWith(
-                    height: 1.5,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -11,6 +12,8 @@ class AuthService {
   // (use the Web OAuth 2.0 Client ID from Google Cloud Console / Firebase settings)
   static const _webClientId =
       '514008529344-a3mltarlhake88moa96m1487so40ql33.apps.googleusercontent.com';
+
+  static bool _googleInitialized = false;
 
   /// Returns the current auth state stream
   static Stream<User?> get authStateChanges => _auth.authStateChanges();
@@ -80,12 +83,9 @@ class AuthService {
     try {
       await FirebaseCrashlytics.instance.setUserIdentifier(user.uid);
       await analytics.setUserId(id: user.uid);
-      if (user.email != null) {
-        await analytics.setUserProperty(name: 'email', value: user.email!);
-      }
       await analytics.logLogin(loginMethod: 'email');
     } catch (e) {
-      print('⚠️ Failed to set user analytics: $e');
+      debugPrint('⚠️ Failed to set user analytics: $e');
     }
   }
 
@@ -119,10 +119,13 @@ class AuthService {
 
   static Future<String?> signInWithGoogle() async {
     try {
-      // Initialize with server client ID (web OAuth client ID)
-      await GoogleSignIn.instance.initialize(
-        serverClientId: _webClientId,
-      );
+      // Initialize Google Sign-In once (v7 API)
+      if (!_googleInitialized) {
+        await GoogleSignIn.instance.initialize(
+          serverClientId: _webClientId,
+        );
+        _googleInitialized = true;
+      }
 
       // Trigger the authentication flow
       final GoogleSignInAccount googleUser =

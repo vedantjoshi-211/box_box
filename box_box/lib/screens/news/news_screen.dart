@@ -51,7 +51,7 @@ class _NewsScreenState extends State<NewsScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
                       color: selected
-                          ? AppColors.f1Red.withOpacity(0.15)
+                          ? AppColors.f1Red.withValues(alpha: 0.15)
                           : AppColors.backgroundCard,
                       borderRadius:
                           BorderRadius.circular(AppSpacing.radiusCircular),
@@ -225,10 +225,10 @@ class NewsDetailScreen extends StatelessWidget {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.f1Red.withOpacity(0.15),
+                          color: AppColors.f1Red.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                           border: Border.all(
-                              color: AppColors.f1Red.withOpacity(0.3)),
+                              color: AppColors.f1Red.withValues(alpha: 0.3)),
                         ),
                         child: Center(
                           child: Text(

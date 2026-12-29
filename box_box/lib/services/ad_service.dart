@@ -13,50 +13,59 @@ class AdService {
   /// Minimum gap between interstitial ads (2 minutes)
   static const _interstitialCooldown = Duration(minutes: 2);
 
+  /// Whether AdMob unit IDs are configured on the current platform.
+  static bool get isSupported {
+    if (kIsWeb) return false;
+    return Platform.isAndroid;
+  }
+
   /// Returns true if enough time has passed since the last interstitial
   bool get canShowInterstitial {
     if (_lastInterstitialShown == null) return true;
     return DateTime.now().difference(_lastInterstitialShown!) >= _interstitialCooldown;
   }
 
-  /// Production Ad Unit IDs
-  static String get bannerAdUnitId {
+  /// Production Banner Ad Unit ID (returns null on unconfigured platforms like iOS).
+  static String? get bannerAdUnitId {
+    if (kIsWeb) return null;
     if (Platform.isAndroid) {
       return 'ca-app-pub-6398885444389015/7772130457';
-    } else if (Platform.isIOS) {
-      // TODO: Add iOS Banner Ad Unit ID when available
-      throw UnsupportedError('iOS banner ad unit ID not configured');
-    } else {
-      throw UnsupportedError('Unsupported platform');
     }
+    return null;
   }
 
-  static String get interstitialAdUnitId {
+  /// Production Interstitial Ad Unit ID (returns null on unconfigured platforms).
+  static String? get interstitialAdUnitId {
+    if (kIsWeb) return null;
     if (Platform.isAndroid) {
       return 'ca-app-pub-6398885444389015/2467049062';
-    } else if (Platform.isIOS) {
-      // TODO: Add iOS Interstitial Ad Unit ID when available
-      throw UnsupportedError('iOS interstitial ad unit ID not configured');
-    } else {
-      throw UnsupportedError('Unsupported platform');
     }
+    return null;
   }
 
   /// Preloads an interstitial silently in background so it's ready when needed.
   void preloadInterstitialAd() {
-    if (_isInterstitialAdLoading || _interstitialAd != null) return;
+    if (!isSupported || _isInterstitialAdLoading || _interstitialAd != null) return;
     loadInterstitialAd(onAdLoaded: () {}, onAdFailedToLoad: () {});
   }
 
-  /// Loads an Interstitial Ad.
-  void loadInterstitialAd({required VoidCallback onAdLoaded, required VoidCallback onAdFailedToLoad}) {
+  /// Loads an Interstitial Ad safely.
+  void loadInterstitialAd({
+    required VoidCallback onAdLoaded,
+    required VoidCallback onAdFailedToLoad,
+  }) {
+    final unitId = interstitialAdUnitId;
+    if (unitId == null) {
+      onAdFailedToLoad();
+      return;
+    }
     if (_isInterstitialAdLoading || _interstitialAd != null) {
       if (_interstitialAd != null) onAdLoaded();
       return;
     }
     _isInterstitialAdLoading = true;
     InterstitialAd.load(
-      adUnitId: interstitialAdUnitId,
+      adUnitId: unitId,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
@@ -78,8 +87,10 @@ class AdService {
   /// Shows the loaded interstitial if cooldown has passed.
   /// Calls [onAdDismissed] immediately if ad not ready or cooldown active.
   void showInterstitialAd({required VoidCallback onAdDismissed}) {
-    if (_interstitialAd == null || !canShowInterstitial) {
-      debugPrint('Interstitial skipped: ${_interstitialAd == null ? "not loaded" : "cooldown active"}');
+    if (!isSupported || _interstitialAd == null || !canShowInterstitial) {
+      debugPrint(
+        'Interstitial skipped: ${!isSupported ? "unsupported platform" : _interstitialAd == null ? "not loaded" : "cooldown active"}',
+      );
       onAdDismissed();
       return;
     }
@@ -93,7 +104,6 @@ class AdService {
         debugPrint('InterstitialAd dismissed.');
         ad.dispose();
         _interstitialAd = null;
-        // Preload next one right after dismiss
         preloadInterstitialAd();
         onAdDismissed();
       },

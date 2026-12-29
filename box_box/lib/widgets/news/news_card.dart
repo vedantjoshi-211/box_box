@@ -33,7 +33,7 @@ class NewsCard extends StatelessWidget {
           ),
           borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
           border: Border.all(
-              color: AppColors.f1Red.withOpacity(0.4), width: 1),
+              color: AppColors.f1Red.withValues(alpha: 0.4), width: 1),
           boxShadow: AppShadows.cardShadow,
         ),
         child: Stack(

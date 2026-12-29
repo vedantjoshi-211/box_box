@@ -4,9 +4,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:timeago/timeago.dart' as timeago;
 import '../../core/theme/app_theme.dart';
 import '../../core/caching/image_cache_manager.dart';
+import '../../core/sync/sync_manager.dart';
 import '../../models/news_model.dart';
 import '../../providers/news_provider.dart';
 import '../../widgets/banner_ad_widget.dart';
+import '../../widgets/common/offline_banner.dart';
+import '../../widgets/common/skeleton_loader.dart';
+import '../../widgets/common/stitch_primitives.dart';
 import 'news_detail_screen.dart';
 
 class NewsListScreen extends ConsumerStatefulWidget {
@@ -35,90 +39,154 @@ class _NewsListScreenState extends ConsumerState<NewsListScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.backgroundPrimary,
-      appBar: AppBar(
-        backgroundColor: AppColors.backgroundPrimary,
-        title: _isSearching
-            ? TextField(
-                controller: _searchController,
-                autofocus: true,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
-                  hintText: 'Search F1 news...',
-                  hintStyle: TextStyle(color: AppColors.textTertiary),
-                  border: InputBorder.none,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Sharp Stitch header bar
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: const BoxDecoration(
+                color: Colors.black,
+                border: Border(
+                  bottom: BorderSide(color: AppColors.border, width: 2),
                 ),
-                onChanged: (val) {
-                  setState(() {
-                    _searchQuery = val.toLowerCase();
-                  });
-                },
-              )
-            : Text('F1 NEWS', style: AppTypography.displayMedium),
-        actions: [
-          IconButton(
-            icon: Icon(_isSearching ? Icons.close : Icons.search, color: AppColors.textSecondary),
-            onPressed: () {
-              setState(() {
-                if (_isSearching) {
-                  _isSearching = false;
-                  _searchQuery = '';
-                  _searchController.clear();
-                } else {
-                  _isSearching = true;
-                }
-              });
-            },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          _buildCategoryChips(),
-          Expanded(
-            child: newsAsync.when(
-              data: (articles) {
-                var filtered = articles;
-                if (_searchQuery.isNotEmpty) {
-                  filtered = articles.where((a) {
-                    return a.title.toLowerCase().contains(_searchQuery) ||
-                        a.summary.toLowerCase().contains(_searchQuery) ||
-                        a.body.toLowerCase().contains(_searchQuery);
-                  }).toList();
-                }
-
-                if (filtered.isEmpty) {
-                  return RefreshIndicator(
-                    onRefresh: () async => ref.refresh(newsProvider(_selectedCategory)),
-                    color: AppColors.f1Red,
-                    child: ListView(
-                      children: const [
-                        SizedBox(height: 100),
-                        Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+              ),
+              child: Row(
+                children: [
+                  StitchIconButton(
+                    icon: Icons.arrow_back,
+                    tooltip: 'Back',
+                    onTap: () => Navigator.pop(context),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _isSearching
+                        ? TextField(
+                            controller: _searchController,
+                            autofocus: true,
+                            style: const TextStyle(color: Colors.white),
+                            decoration: InputDecoration(
+                              hintText: 'SEARCH F1 NEWS...',
+                              hintStyle: AppTypography.monoSmall.copyWith(
+                                color: AppColors.textTertiary,
+                              ),
+                              border: InputBorder.none,
+                            ),
+                            onChanged: (val) {
+                              setState(() {
+                                _searchQuery = val.toLowerCase();
+                              });
+                            },
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.newspaper_outlined, size: 64, color: AppColors.textTertiary),
-                              SizedBox(height: 16),
-                              Text('No news articles found', style: TextStyle(color: AppColors.textTertiary, fontSize: 16)),
+                              Text(
+                                'PADDOCK WIRE',
+                                style: AppTypography.monoSmall.copyWith(
+                                  color: AppColors.racingGold,
+                                  fontSize: 9.5,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                              Text(
+                                'F1 NEWS',
+                                style: AppTypography.displayMedium.copyWith(fontSize: 28),
+                              ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: () async => ref.refresh(newsProvider(_selectedCategory)),
-                  color: AppColors.f1Red,
-                  child: _buildNewsList(filtered),
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator(color: AppColors.f1Red)),
-              error: (e, _) => Center(child: Text('Error: $e', style: const TextStyle(color: AppColors.f1Red))),
+                  ),
+                  StitchIconButton(
+                    icon: _isSearching ? Icons.close : Icons.search,
+                    tooltip: _isSearching ? 'Close Search' : 'Search News',
+                    onTap: () {
+                      setState(() {
+                        if (_isSearching) {
+                          _isSearching = false;
+                          _searchQuery = '';
+                          _searchController.clear();
+                        } else {
+                          _isSearching = true;
+                        }
+                      });
+                    },
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            const OfflineBanner(),
+            _buildCategoryChips(),
+            Expanded(
+              child: newsAsync.when(
+                data: (articles) {
+                  var filtered = articles;
+                  if (_searchQuery.isNotEmpty) {
+                    filtered = articles.where((a) {
+                      return a.title.toLowerCase().contains(_searchQuery) ||
+                          a.summary.toLowerCase().contains(_searchQuery) ||
+                          a.body.toLowerCase().contains(_searchQuery);
+                    }).toList();
+                  }
+
+                  if (filtered.isEmpty) {
+                    return RefreshIndicator(
+                      onRefresh: () =>
+                          SyncManager.instance.syncAll(force: true, reason: 'news_refresh'),
+                      color: AppColors.f1Red,
+                      backgroundColor: AppColors.backgroundCard,
+                      child: ListView(
+                        children: [
+                          const SizedBox(height: 100),
+                          Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.newspaper_outlined, size: 54, color: AppColors.textTertiary),
+                                const SizedBox(height: 14),
+                                Text(
+                                  'NO NEWS ARTICLES FOUND',
+                                  style: AppTypography.monoSmall.copyWith(color: AppColors.textSecondary),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+
+                  return RefreshIndicator(
+                    onRefresh: () =>
+                        SyncManager.instance.syncAll(force: true, reason: 'news_refresh'),
+                    color: AppColors.f1Red,
+                    backgroundColor: AppColors.backgroundCard,
+                    child: _buildNewsList(filtered),
+                  );
+                },
+                loading: () => ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: 5,
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
+                  itemBuilder: (_, __) => const StitchSkeletonCard(height: 110),
+                ),
+                error: (_, __) => Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('UNABLE TO LOAD NEWS', style: AppTypography.headlineSmall),
+                      const SizedBox(height: 12),
+                      ElevatedButton(
+                        onPressed: () =>
+                            SyncManager.instance.syncAll(force: true, reason: 'news_retry'),
+                        child: const Text('RETRY'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

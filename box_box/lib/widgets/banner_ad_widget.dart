@@ -1,41 +1,65 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import '../core/connectivity/connectivity_service.dart';
 import '../services/ad_service.dart';
 
-class BannerAdWidget extends StatefulWidget {
+class BannerAdWidget extends ConsumerStatefulWidget {
   const BannerAdWidget({super.key});
 
   @override
-  State<BannerAdWidget> createState() => _BannerAdWidgetState();
+  ConsumerState<BannerAdWidget> createState() => _BannerAdWidgetState();
 }
 
-class _BannerAdWidgetState extends State<BannerAdWidget> {
+class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
   BannerAd? _bannerAd;
   bool _isLoaded = false;
+  bool _attemptedLoad = false;
 
   @override
   void initState() {
     super.initState();
-    _loadAd();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maybeLoadAd();
+    });
   }
 
-  void _loadAd() {
-    debugPrint('🟡 BannerAd: attempting to load. Unit ID: ${AdService.bannerAdUnitId}');
-    _bannerAd = BannerAd(
-      adUnitId: AdService.bannerAdUnitId,
+  void _maybeLoadAd() {
+    if (_attemptedLoad || _bannerAd != null) return;
+    final unitId = AdService.bannerAdUnitId;
+    if (unitId == null) return;
+    if (!ref.read(isOnlineProvider)) return;
+
+    _attemptedLoad = true;
+    final ad = BannerAd(
+      adUnitId: unitId,
       request: const AdRequest(),
       size: AdSize.banner,
       listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          debugPrint('✅ BannerAd loaded successfully.');
-          setState(() => _isLoaded = true);
+        onAdLoaded: (loadedAd) {
+          if (!mounted) {
+            loadedAd.dispose();
+            return;
+          }
+          setState(() {
+            _bannerAd = loadedAd as BannerAd;
+            _isLoaded = true;
+          });
         },
-        onAdFailedToLoad: (ad, error) {
-          debugPrint('❌ BannerAd failed to load. Code: ${error.code}, Message: ${error.message}');
-          ad.dispose();
+        onAdFailedToLoad: (failedAd, error) {
+          debugPrint('❌ BannerAd failed (${error.code}): ${error.message}');
+          failedAd.dispose();
+          if (mounted) {
+            setState(() {
+              _bannerAd = null;
+              _isLoaded = false;
+            });
+          }
         },
       ),
-    )..load();
+    );
+    _bannerAd = ad;
+    ad.load();
   }
 
   @override
@@ -46,14 +70,20 @@ class _BannerAdWidgetState extends State<BannerAdWidget> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoaded && _bannerAd != null) {
-      return Container(
-        alignment: Alignment.center,
-        width: _bannerAd!.size.width.toDouble(),
-        height: _bannerAd!.size.height.toDouble(),
-        child: AdWidget(ad: _bannerAd!),
-      );
+    final isOnline = ref.watch(isOnlineProvider);
+    if (isOnline && !_isLoaded && !_attemptedLoad) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _maybeLoadAd();
+      });
     }
-    return const SizedBox.shrink();
+    if (!isOnline || !_isLoaded || _bannerAd == null) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      alignment: Alignment.center,
+      width: _bannerAd!.size.width.toDouble(),
+      height: _bannerAd!.size.height.toDouble(),
+      child: AdWidget(ad: _bannerAd!),
+    );
   }
 }

@@ -35,7 +35,7 @@ class RaceCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
           border: Border.all(
             color: race.isNext
-                ? AppColors.f1Red.withOpacity(0.5)
+                ? AppColors.f1Red.withValues(alpha: 0.5)
                 : AppColors.border,
             width: race.isNext ? 1.5 : 0.5,
           ),
@@ -51,7 +51,7 @@ class RaceCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 decoration: BoxDecoration(
                   color: race.isNext
-                      ? AppColors.f1Red.withOpacity(0.15)
+                      ? AppColors.f1Red.withValues(alpha: 0.15)
                       : AppColors.backgroundElevated,
                 ),
                 child: Row(
@@ -100,7 +100,7 @@ class RaceCard extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: AppColors.tealAccent.withOpacity(0.2),
+                          color: AppColors.tealAccent.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(4),
                           border: Border.all(
                               color: AppColors.tealAccent, width: 0.5),

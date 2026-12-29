@@ -23,7 +23,7 @@ class GridPitCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final defaultBorderColor = isActive ? AppColors.f1Red : AppColors.border;
     final defaultBgColor = isActive
-        ? AppColors.f1Red.withOpacity(0.05)
+        ? AppColors.f1Red.withValues(alpha: 0.05)
         : AppColors.backgroundCard;
 
     return GestureDetector(

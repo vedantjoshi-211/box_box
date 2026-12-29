@@ -159,7 +159,7 @@ class NotificationsScreen extends ConsumerWidget {
                   color: AppColors.backgroundCard,
                   borderRadius: BorderRadius.zero,
                   border: Border.all(
-                    color: n.isRead ? AppColors.divider : AppColors.f1Red.withOpacity(0.4),
+                    color: n.isRead ? AppColors.divider : AppColors.f1Red.withValues(alpha: 0.4),
                     width: 1,
                   ),
                 ),
@@ -174,8 +174,8 @@ class NotificationsScreen extends ConsumerWidget {
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
                             color: isNews
-                                ? AppColors.f1Red.withOpacity(0.2)
-                                : Colors.white.withOpacity(0.08),
+                                ? AppColors.f1Red.withValues(alpha: 0.2)
+                                : Colors.white.withValues(alpha: 0.08),
                             borderRadius: BorderRadius.zero,
                           ),
                           child: Icon(
@@ -188,7 +188,7 @@ class NotificationsScreen extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: isNews ? AppColors.f1Red.withOpacity(0.15) : AppColors.divider,
+                            color: isNews ? AppColors.f1Red.withValues(alpha: 0.15) : AppColors.divider,
                             borderRadius: BorderRadius.zero,
                           ),
                           child: Text(
