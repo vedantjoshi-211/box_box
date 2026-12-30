@@ -3,7 +3,7 @@
     "short_name": "BOX BOX",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0A0A0B",
+    "background_color": "#06060A",
     "theme_color": "#E10600",
     "description": "BOX BOX - Everything before and after lights out.",
     "orientation": "portrait-primary",

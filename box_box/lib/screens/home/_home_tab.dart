@@ -101,64 +101,161 @@ class _HomeTabState extends ConsumerState<HomeTab> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => Dialog(
         backgroundColor: AppColors.backgroundCard,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.zero,
-          side: BorderSide(color: AppColors.f1Red, width: 1.5),
+          side: BorderSide(color: AppColors.f1Red, width: 2),
         ),
-        title: Row(
-          children: [
-            const Icon(Icons.notifications_active, color: AppColors.f1Red, size: 22),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'RACE ALERTS',
-                style: AppTypography.headlineSmall.copyWith(letterSpacing: 1.2),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 26, 22, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Hero badge icon
+              Center(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: AppColors.f1Red.withValues(alpha: 0.14),
+                    border: Border.all(color: AppColors.f1Red, width: 1.5),
+                  ),
+                  child: const Icon(
+                    Icons.notifications_active_rounded,
+                    color: AppColors.f1Red,
+                    size: 32,
+                  ),
+                ),
               ),
-            ),
-          ],
-        ),
-        content: Text(
-          alreadyDenied
-              ? 'Notifications are currently blocked. Open Settings › Apps › BOX BOX › Notifications to enable alerts.'
-              : 'Get instant alerts for breaking motorsport news, live race updates, qualifying results, and paddock highlights.',
-          style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(
-              'NOT NOW',
-              style: AppTypography.labelMedium.copyWith(color: AppColors.textTertiary),
-            ),
+              const SizedBox(height: 18),
+              Text(
+                'NEVER MISS LIGHTS OUT',
+                textAlign: TextAlign.center,
+                style: AppTypography.displayMedium.copyWith(
+                  fontSize: 28,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                alreadyDenied
+                    ? 'Alerts are currently turned off in system settings. Enable them to stay updated on every session.'
+                    : 'Get instant alerts before every session and breaking paddock news.',
+                textAlign: TextAlign.center,
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                  fontSize: 12.5,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 18),
+              // Benefit bullets
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppColors.backgroundPrimary,
+                  border: Border.all(color: AppColors.border, width: 1),
+                ),
+                child: Column(
+                  children: [
+                    _buildAlertBenefitRow(Icons.flag_rounded, '10 min before Race, Quali & Sprint'),
+                    const SizedBox(height: 8),
+                    _buildAlertBenefitRow(Icons.bolt_rounded, 'Breaking F1 news & driver updates'),
+                    const SizedBox(height: 8),
+                    _buildAlertBenefitRow(Icons.tune_rounded, 'Mute or change anytime in Settings'),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 22),
+              // Dominant full-width primary CTA
+              SizedBox(
+                height: 50,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.f1Red,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+                  ),
+                  icon: Icon(
+                    alreadyDenied ? Icons.settings_rounded : Icons.notifications_active_rounded,
+                    size: 19,
+                  ),
+                  label: Text(
+                    alreadyDenied ? 'OPEN SETTINGS' : 'ALLOW NOTIFICATIONS',
+                    style: AppTypography.labelLarge.copyWith(
+                      color: Colors.white,
+                      letterSpacing: 1.4,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    if (alreadyDenied) {
+                      openAppSettings();
+                    } else {
+                      try {
+                        final settings = await FirebaseMessaging.instance.requestPermission(
+                          alert: true,
+                          badge: true,
+                          sound: true,
+                        );
+                        if (settings.authorizationStatus == AuthorizationStatus.authorized ||
+                            settings.authorizationStatus == AuthorizationStatus.provisional) {
+                          NotificationService.instance.registerToken();
+                          FirebaseMessaging.instance.subscribeToTopic('all_users').catchError((_) {});
+                        }
+                      } catch (e) {
+                        debugPrint('⚠️ Error requesting notification permission: $e');
+                      }
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(height: 6),
+              // Subtle secondary dismiss link (kept accessible & Play-Store compliant)
+              Center(
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(
+                    'Not now',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.textTertiary,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(ctx);
-              if (alreadyDenied) {
-                openAppSettings();
-              } else {
-                try {
-                  final settings = await FirebaseMessaging.instance.requestPermission(
-                    alert: true,
-                    badge: true,
-                    sound: true,
-                  );
-                  if (settings.authorizationStatus == AuthorizationStatus.authorized ||
-                      settings.authorizationStatus == AuthorizationStatus.provisional) {
-                    NotificationService.instance.registerToken();
-                    FirebaseMessaging.instance.subscribeToTopic('all_users').catchError((_) {});
-                  }
-                } catch (e) {
-                  debugPrint('⚠️ Error requesting notification permission: $e');
-                }
-              }
-            },
-            child: Text(alreadyDenied ? 'OPEN SETTINGS' : 'ALLOW'),
-          ),
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildAlertBenefitRow(IconData icon, String label) {
+    return Row(
+      children: [
+        Icon(icon, color: AppColors.racingGold, size: 15),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            style: AppTypography.bodySmall.copyWith(
+              color: AppColors.textPrimary,
+              fontSize: 11.5,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
